@@ -1,0 +1,128 @@
+{
+  "name": "Blackjack basic strategy, 4 to 8 decks",
+  "rules": {
+    "decks": "4-8",
+    "dealerHitsSoft17": false,
+    "dealerPeeks": true,
+    "blackjackPays": "3:2",
+    "doubleAnyTwo": true,
+    "doubleAfterSplit": true,
+    "lateSurrender": true,
+    "maxHands": 4,
+    "resplitAces": false,
+    "hitSplitAces": false,
+    "insurance": "never"
+  },
+  "upcards": ["2","3","4","5","6","7","8","9","10","A"],
+  "codes": {
+    "H": { "action": "hit" },
+    "S": { "action": "stand" },
+    "D": { "action": "double", "fallback": "H" },
+    "Ds": { "action": "double", "fallback": "S" },
+    "P": { "action": "split", "fallback": "lookupAsHard" },
+    "Ph": { "action": "split", "requires": "doubleAfterSplit", "fallback": "H" },
+    "R": { "action": "surrender", "fallback": "H" },
+    "Rs": { "action": "surrender", "fallback": "S" },
+    "Rp": { "action": "surrender", "fallback": "P" }
+  },
+  "strategies": {
+    "S17": {
+      "hard": {
+        "4": ["H","H","H","H","H","H","H","H","H","H"],
+        "5": ["H","H","H","H","H","H","H","H","H","H"],
+        "6": ["H","H","H","H","H","H","H","H","H","H"],
+        "7": ["H","H","H","H","H","H","H","H","H","H"],
+        "8": ["H","H","H","H","H","H","H","H","H","H"],
+        "9": ["H","D","D","D","D","H","H","H","H","H"],
+        "10": ["D","D","D","D","D","D","D","D","H","H"],
+        "11": ["D","D","D","D","D","D","D","D","D","H"],
+        "12": ["H","H","S","S","S","H","H","H","H","H"],
+        "13": ["S","S","S","S","S","H","H","H","H","H"],
+        "14": ["S","S","S","S","S","H","H","H","H","H"],
+        "15": ["S","S","S","S","S","H","H","H","R","H"],
+        "16": ["S","S","S","S","S","H","H","R","R","R"],
+        "17": ["S","S","S","S","S","S","S","S","S","S"],
+        "18": ["S","S","S","S","S","S","S","S","S","S"],
+        "19": ["S","S","S","S","S","S","S","S","S","S"],
+        "20": ["S","S","S","S","S","S","S","S","S","S"],
+        "21": ["S","S","S","S","S","S","S","S","S","S"]
+      },
+      "soft": {
+        "12": ["H","H","H","H","D","H","H","H","H","H"],
+        "13": ["H","H","H","D","D","H","H","H","H","H"],
+        "14": ["H","H","H","D","D","H","H","H","H","H"],
+        "15": ["H","H","D","D","D","H","H","H","H","H"],
+        "16": ["H","H","D","D","D","H","H","H","H","H"],
+        "17": ["H","D","D","D","D","H","H","H","H","H"],
+        "18": ["S","Ds","Ds","Ds","Ds","S","S","H","H","H"],
+        "19": ["S","S","S","S","S","S","S","S","S","S"],
+        "20": ["S","S","S","S","S","S","S","S","S","S"],
+        "21": ["S","S","S","S","S","S","S","S","S","S"]
+      },
+      "pairs": {
+        "A": ["P","P","P","P","P","P","P","P","P","P"],
+        "10": ["S","S","S","S","S","S","S","S","S","S"],
+        "9": ["P","P","P","P","P","S","P","P","S","S"],
+        "8": ["P","P","P","P","P","P","P","P","P","P"],
+        "7": ["P","P","P","P","P","P","H","H","H","H"],
+        "6": ["Ph","P","P","P","P","H","H","H","H","H"],
+        "5": ["D","D","D","D","D","D","D","D","H","H"],
+        "4": ["H","H","H","Ph","Ph","H","H","H","H","H"],
+        "3": ["Ph","Ph","P","P","P","P","H","H","H","H"],
+        "2": ["Ph","Ph","P","P","P","P","H","H","H","H"]
+      }
+    },
+    "H17": {
+      "hard": {
+        "4": ["H","H","H","H","H","H","H","H","H","H"],
+        "5": ["H","H","H","H","H","H","H","H","H","H"],
+        "6": ["H","H","H","H","H","H","H","H","H","H"],
+        "7": ["H","H","H","H","H","H","H","H","H","H"],
+        "8": ["H","H","H","H","H","H","H","H","H","H"],
+        "9": ["H","D","D","D","D","H","H","H","H","H"],
+        "10": ["D","D","D","D","D","D","D","D","H","H"],
+        "11": ["D","D","D","D","D","D","D","D","D","D"],
+        "12": ["H","H","S","S","S","H","H","H","H","H"],
+        "13": ["S","S","S","S","S","H","H","H","H","H"],
+        "14": ["S","S","S","S","S","H","H","H","H","H"],
+        "15": ["S","S","S","S","S","H","H","H","R","R"],
+        "16": ["S","S","S","S","S","H","H","R","R","R"],
+        "17": ["S","S","S","S","S","S","S","S","S","Rs"],
+        "18": ["S","S","S","S","S","S","S","S","S","S"],
+        "19": ["S","S","S","S","S","S","S","S","S","S"],
+        "20": ["S","S","S","S","S","S","S","S","S","S"],
+        "21": ["S","S","S","S","S","S","S","S","S","S"]
+      },
+      "soft": {
+        "12": ["H","H","H","H","D","H","H","H","H","H"],
+        "13": ["H","H","H","D","D","H","H","H","H","H"],
+        "14": ["H","H","H","D","D","H","H","H","H","H"],
+        "15": ["H","H","D","D","D","H","H","H","H","H"],
+        "16": ["H","H","D","D","D","H","H","H","H","H"],
+        "17": ["H","D","D","D","D","H","H","H","H","H"],
+        "18": ["Ds","Ds","Ds","Ds","Ds","S","S","H","H","H"],
+        "19": ["S","S","S","S","Ds","S","S","S","S","S"],
+        "20": ["S","S","S","S","S","S","S","S","S","S"],
+        "21": ["S","S","S","S","S","S","S","S","S","S"]
+      },
+      "pairs": {
+        "A": ["P","P","P","P","P","P","P","P","P","P"],
+        "10": ["S","S","S","S","S","S","S","S","S","S"],
+        "9": ["P","P","P","P","P","S","P","P","S","S"],
+        "8": ["P","P","P","P","P","P","P","P","P","Rp"],
+        "7": ["P","P","P","P","P","P","H","H","H","H"],
+        "6": ["Ph","P","P","P","P","H","H","H","H","H"],
+        "5": ["D","D","D","D","D","D","D","D","H","H"],
+        "4": ["H","H","H","Ph","Ph","H","H","H","H","H"],
+        "3": ["Ph","Ph","P","P","P","P","H","H","H","H"],
+        "2": ["Ph","Ph","P","P","P","P","H","H","H","H"]
+      }
+    }
+  },
+  "notes": {
+    "soft12": "Soft 12 (A,A) is reached only when aces cannot be re-split and hitting split aces is allowed.",
+    "splitAces": "When hitSplitAces is false, each split ace gets one card and no further decision is made.",
+    "splitLimit": "When a pair cannot be split because maxHands is reached, look it up as a hard total (aces: use soft 12).",
+    "tableSelection": "Use strategies.S17 when the dealer stands on soft 17 and strategies.H17 when the dealer hits soft 17."
+  }
+}
