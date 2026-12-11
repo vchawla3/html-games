@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a3d29">
 <title>HTML Games</title>
@@ -19,20 +21,36 @@ a.game:active{transform:scale(.99)}
 a.game b{display:block;font-size:19px;color:var(--gold);margin-bottom:4px}
 a.game span{color:var(--dim);font-size:15px}
 footer{margin-top:32px;color:var(--dim);font-size:13px}
+footer p{margin:0 0 8px}
 footer a{color:var(--dim)}
 </style>
 </head>
 <body>
 <main>
   <h1>HTML Games</h1>
-  <p class="lede">Small games that run in any browser. Play money only.</p>
+  <p class="lede">Learn and practise casino games in any browser. Every game grades your decisions and can show you the best move. Play money only.</p>
   <ul>
     <li><a class="game" href="blackjack/">
       <b>Blackjack Trainer</b>
       <span>Play blackjack and get graded on every decision against basic strategy, with an optimal-move hint.</span>
     </a></li>
+    <li><a class="game" href="three-card-poker/">
+      <b>Three Card Poker Trainer</b>
+      <span>Play or fold against the dealer. Learn the Q&#8209;6&#8209;4 rule, with the exact expected value of each choice.</span>
+    </a></li>
+    <li><a class="game" href="craps/">
+      <b>Craps Trainer</b>
+      <span>Learn the layout and the house edge of every bet. Get flagged for costly bets and coached on taking odds.</span>
+    </a></li>
+    <li><a class="game" href="holdem/">
+      <b>Texas Hold'em Trainer</b>
+      <span>No-limit hold'em against up to five computer players, coached on position, equity and pot odds.</span>
+    </a></li>
   </ul>
-  <footer><a href="https://github.com/vchawla3/html-games">Source on GitHub</a></footer>
+  <footer>
+    <p>Each game is a single HTML file: no ads, no tracking, nothing downloaded after the page loads, and it keeps working offline.</p>
+    <a href="https://github.com/vchawla3/html-games">Source on GitHub</a>
+  </footer>
 </main>
 </body>
 </html>

@@ -38,7 +38,7 @@ console.log('hint sample :', BJ.resolve([{r:'6',s:0},{r:'5',s:1}], {r:'5',s:0}, 
           if (mode === 'optimal') a = BJ.resolve(h.cards, S.dealer.cards[0], c).action;
           else { const ok = BJ.availability(h.cards, c).ok; const list = Object.keys(ok).filter(k => ok[k]); a = list[Math.floor(Math.random() * list.length)]; }
           await BJ.act(a);
-        } else await new Promise(r => setTimeout(r, 0));
+        } else await new Promise(r => setImmediate(r));
       }
       await p;
       maxHands = Math.max(maxHands, S.hands.length); if (S.hands.length > 1) splits++;
