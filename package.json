@@ -1,0 +1,16 @@
+{
+  "name": "html-games",
+  "private": true,
+  "description": "Single-file HTML games for learning and practicing casino games. No network, no ads.",
+  "license": "MIT",
+  "scripts": {
+    "build": "python3 blackjack/build.py",
+    "test": "npm run test:policy && npm run test:games && npm run test:browser",
+    "test:policy": "python3 blackjack/build.py --check && node --test tests/policy.test.js",
+    "test:games": "node --test \"*/tests/*.test.js\" && node blackjack/tests/sim.js",
+    "test:browser": "node --test tests/browser.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

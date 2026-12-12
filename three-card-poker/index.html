@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a3d29">
+<title>Three Card Poker Trainer</title>
+<style>
+:root{--felt:#0f5a3c;--felt2:#093523;--ink:#f4f0e3;--dim:rgba(244,240,227,.62);--gold:#e6bd55;--ok:#2fa862;--bad:#cf4a37;--btn:rgba(0,0,0,.34);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none;touch-action:manipulation;background:#06281a}
+body{font:16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+  padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);
+  background:radial-gradient(120% 60% at 50% 32%,#19784f 0%,var(--felt) 48%,var(--felt2) 100%)}
+#status{display:flex;align-items:center;gap:10px;flex:none}
+.stat{display:flex;flex-direction:column;min-width:0}
+.stat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.stat b{font:700 19px/1.1 Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rules{flex:1;text-align:center;font-size:11px;letter-spacing:.04em;color:var(--gold);border:1px solid rgba(230,189,85,.4);border-radius:99px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:48px;height:48px;border-radius:12px;background:var(--btn);display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+#nosave{flex:none;text-align:center;font-size:12px;color:#ffd9a8;background:rgba(0,0,0,.3);border-radius:8px;padding:3px}
+.zone{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#player{flex:1.4 1 0}
+.zlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cards{display:flex;gap:6px;height:var(--ch);--cw:62px;--ch:88px;--fs:20px}
+.card{width:var(--cw);height:var(--ch);flex:none;border-radius:calc(var(--cw)*.12);background:#fbf8ee;color:#16181a;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);font-family:Georgia,"Times New Roman",serif}
+.card.red{color:#b9261c}
+.card b{position:absolute;left:8%;top:3%;font-size:var(--fs);line-height:1.05;letter-spacing:-.04em}
+.card i{position:absolute;left:9%;top:calc(var(--fs)*1.02 + 3%);font-style:normal;font-size:calc(var(--fs)*.8);line-height:1}
+.card em{position:absolute;right:8%;bottom:4%;font-style:normal;font-size:calc(var(--fs)*1.7);line-height:1}
+.card.back{background:repeating-linear-gradient(45deg,#8c1f2b 0 6px,#a62a37 6px 12px);box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 0 0 3px #fbf8ee,0 0 0 1px rgba(0,0,0,.25)}
+.card.slot{background:rgba(0,0,0,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
+.card.in{animation:in .16s ease-out}
+@keyframes in{from{transform:translateY(-18px) scale(.94);opacity:0}}
+.total{font-size:13px;font-weight:600;background:rgba(0,0,0,.36);border-radius:99px;padding:2px 10px;min-height:20px;white-space:nowrap}
+.total:empty{visibility:hidden}
+.spots{display:flex;gap:8px;width:100%;max-width:360px}
+.spot{flex:1;border-radius:14px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px var(--line);padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+.spot span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.spot b{font:700 17px Georgia,serif}
+.spot small{font-size:12px;font-weight:700}
+.spot.on{box-shadow:inset 0 0 0 2.5px var(--gold)}
+.spot:disabled{cursor:default}
+.w{color:#8ff0b4}.l{color:#ffab9e}.p{color:var(--gold)}
+#banner{flex:none;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 10px;font-size:14.5px;line-height:1.2;font-weight:600;color:var(--dim);background:rgba(0,0,0,.18)}
+#banner.ok{background:var(--ok);color:#fff}
+#banner.bad{background:var(--bad);color:#fff}
+#hintrow{flex:none;height:48px;display:flex;gap:8px;align-items:stretch}
+#hintrow.off{visibility:hidden}
+#bHint{flex:none;width:112px;border-radius:12px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
+#bHint:disabled{opacity:.35}
+#hinttxt{flex:1;min-width:0;display:flex;align-items:center;font-size:12.5px;line-height:1.2;color:var(--ink);overflow:hidden}
+#bar{flex:none;height:120px;display:grid;grid-template-rows:56px 56px;gap:8px}
+.row{display:flex;gap:8px;min-width:0}
+.btn{flex:1 1 0;min-width:0;border-radius:14px;background:var(--btn);font-weight:700;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.btn.pri{background:#f4f0e3;color:#14301f}
+.btn.gold{background:var(--gold);color:#2a2005}
+.btn.tall{grid-row:1/3}
+.btn:disabled,.chip:disabled{opacity:.3}
+.btn:active:not(:disabled),.chip:active:not(:disabled){transform:scale(.97)}
+.btn.ring{box-shadow:0 0 0 3px var(--gold),0 0 14px 2px rgba(230,189,85,.7)}
+.chip{flex:1 1 0;min-width:0;border-radius:99px;background:#14301f;border:3px dashed rgba(244,240,227,.75);font:700 15px Georgia,serif}
+.note{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--ink);background:rgba(0,0,0,.2);border-radius:14px;padding:0 10px}
+#sheet,#dlg{position:fixed;inset:0;z-index:10}
+#sheet{background:#0b2f20;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+.shead{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto 6px}
+.shead h2{margin:0;font:700 22px Georgia,serif}
+.sbody{max-width:520px;margin:0 auto}
+.set{padding:10px 0;border-top:1px solid var(--line)}
+.set h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.04em}
+.set p{margin:0 0 8px;font-size:14px;line-height:1.4}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:52px;height:48px;border-radius:10px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:600;white-space:nowrap;padding:0 4px}
+.seg button.on{background:var(--gold);color:#2a2005;box-shadow:none}
+.sub{font-size:13px;color:var(--dim);margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin:0}
+.kv dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--dim)}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{padding:7px 0;border-top:1px solid var(--line)}
+.log small{color:var(--dim);display:block}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th,table.t td{padding:5px 4px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--dim);font-weight:600;border-top:0}
+.pass{color:#8ff0b4;font-weight:700}.fail{color:#ffab9e;font-weight:700}
+.verdict{font:700 18px Georgia,serif;padding:10px 12px;border-radius:10px;margin:8px 0}
+.verdict.pass{background:rgba(47,168,98,.25)}.verdict.fail{background:rgba(207,74,55,.3)}
+#dlg{background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:20}
+#dlg .box{background:#123a28;border-radius:16px;padding:18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#dlg p{margin:0 0 14px;font-size:16px;line-height:1.35}
+#dlg .row{height:48px}
+@media (max-height:640px){.cards{--cw:50px;--ch:71px;--fs:17px}#bar{height:104px;grid-template-rows:48px 48px}.spot{min-height:50px;padding:4px}}
+@media (prefers-reduced-motion:reduce){.card.in{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="status">
+    <div class="stat"><span>Balance</span><b id="bal"></b></div>
+    <div class="stat"><span>Bet</span><b id="betv"></b></div>
+    <div id="rules">Dealer qualifies Q-high · PP 1-3-6-30-40</div>
+    <button class="icon" id="bStats" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="icon" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  </header>
+  <div id="nosave" hidden>Progress won't be saved</div>
+  <section class="zone" id="dealer"></section>
+  <section class="zone" id="player"></section>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
+  <div id="bar"></div>
+</div>
+<div id="sheet" hidden></div>
+<div id="dlg" hidden></div>
+
+<script>
+'use strict';
+
+/* ================= cards + rng ================= */
+// A card is an integer 0..51: rank = c >> 2 (0 = 2 ... 12 = ace), suit = c & 3.
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'];
+const rankOf = c => c >> 2, suitOf = c => c & 3;
+const cardName = c => RANKS[rankOf(c)] + SUITS[suitOf(c)];
+
+const Rng = (() => {
+  let rnd = null;
+  function seed(str) {
+    let a = 2166136261;
+    for (const ch of String(str)) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
+    a >>>= 0;
+    rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function below(n) {
+    if (rnd) return Math.floor(rnd() * n);
+    const c = globalThis.crypto;
+    if (c && c.getRandomValues) {
+      const buf = new Uint32Array(1), lim = 4294967296 - (4294967296 % n);
+      do c.getRandomValues(buf); while (buf[0] >= lim);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  return { seed, below, shuffle, unseed() { rnd = null; } };
+})();
+
+/* ================= hand ranking (pure) ================= */
+const CAT = { HIGH: 0, PAIR: 1, FLUSH: 2, STRAIGHT: 3, TRIPS: 4, SF: 5 };
+const CAT_NAME = ['High card', 'Pair', 'Flush', 'Straight', 'Three of a kind', 'Straight flush'];
+// Pay tables, as "to 1" multiples of the bet.
+const ANTE_BONUS = { 3: 1, 4: 4, 5: 5 };                 // straight 1, trips 4, straight flush 5
+const PAIR_PLUS = { 1: 1, 2: 3, 3: 6, 4: 30, 5: 40 };     // pair 1, flush 3, straight 6, trips 30, straight flush 40
+const QUALIFY = 10 << 8;                                  // queen high or better
+const Q64 = 10 << 8 | 4 << 4 | 2;                         // queen-six-four
+
+function evaluate(cards) {
+  const r = cards.map(rankOf).sort((a, b) => b - a);
+  const s = cards.map(suitOf);
+  const flush = s[0] === s[1] && s[1] === s[2];
+  let cat, k;
+  if (r[0] === r[2]) { cat = CAT.TRIPS; k = [r[0], 0, 0]; }
+  else if (r[0] === r[1] || r[1] === r[2]) { cat = CAT.PAIR; k = [r[1], r[0] === r[1] ? r[2] : r[0], 0]; }
+  else {
+    const wheel = r[0] === 12 && r[1] === 1 && r[2] === 0;      // A-2-3 is the lowest straight
+    const straight = wheel || r[0] - r[2] === 2;
+    const top = wheel ? 1 : r[0];
+    if (straight && flush) { cat = CAT.SF; k = [top, 0, 0]; }
+    else if (straight) { cat = CAT.STRAIGHT; k = [top, 0, 0]; }
+    else { cat = flush ? CAT.FLUSH : CAT.HIGH; k = r; }
+  }
+  return { cat, name: CAT_NAME[cat], ranks: r, score: cat << 12 | k[0] << 8 | k[1] << 4 | k[2] };
+}
+
+function handText(cards) {
+  const e = evaluate(cards), R = i => RANKS[i];
+  if (e.cat === CAT.HIGH) return `${R(e.ranks[0])}-${R(e.ranks[1])}-${R(e.ranks[2])} high`;
+  if (e.cat === CAT.PAIR) return `Pair of ${R(e.ranks[1])}s`;
+  if (e.cat === CAT.TRIPS) return `Three ${R(e.ranks[0])}s`;
+  return e.name;
+}
+
+let TABLE = null;
+const idx3 = (a, b, c) => a * 2704 + b * 52 + c;
+function scoreTable() {
+  if (TABLE) return TABLE;
+  TABLE = new Int32Array(52 * 52 * 52);
+  for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) for (let c = b + 1; c < 52; c++) TABLE[idx3(a, b, c)] = evaluate([a, b, c]).score;
+  return TABLE;
+}
+
+// Exact expected value, in antes, of Play versus Fold for a 3-card hand, over every dealer hand from the other 49 cards.
+function analyze(cards) {
+  const T = scoreTable(), used = new Uint8Array(52);
+  for (const c of cards) used[c] = 1;
+  const ev = evaluate(cards), ps = ev.score;
+  let n = 0, win = 0, tie = 0, lose = 0, noq = 0;
+  for (let a = 0; a < 52; a++) { if (used[a]) continue;
+    for (let b = a + 1; b < 52; b++) { if (used[b]) continue;
+      for (let c = b + 1; c < 52; c++) { if (used[c]) continue;
+        const d = T[idx3(a, b, c)]; n++;
+        if (d < QUALIFY) noq++; else if (ps > d) win++; else if (ps === d) tie++; else lose++;
+      } } }
+  const play = (ANTE_BONUS[ev.cat] || 0) + (noq + 2 * win - 2 * lose) / n;
+  return { ev, n, win, tie, lose, noq, play, fold: -1, action: play > -1 ? 'play' : 'fold', rule: ps >= Q64 ? 'play' : 'fold' };
+}
+
+const LABEL = { play: 'Play', fold: 'Fold' };
+const PAST = { play: 'played', fold: 'folded' };
+const fmtEV = x => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(2);
+
+function reasonFor(a, cards) {
+  const t = handText(cards);
+  const why = a.ev.cat !== CAT.HIGH ? `${a.ev.name} or better always plays`
+    : a.rule === 'play' ? 'at least Q-6-4, so play' : 'below Q-6-4, so fold';
+  return `${t}: ${LABEL[a.action]} (${why}). EV per ante: play ${fmtEV(a.play)}, fold −1.00`;
+}
+function categoryOf(a) {
+  if (a.ev.cat === CAT.HIGH && a.ev.ranks[0] === 10) return 'queen';
+  return a.action;
+}
+
+// Money returned to the player (stakes included) for a finished round. All amounts are integer cents.
+function settleRound(player, dealer, bets, folded) {
+  const p = evaluate(player), d = evaluate(dealer), A = bets.ante, P = bets.pp;
+  const out = { player: p, dealer: d, qualifies: d.score >= QUALIFY, ante: 0, play: 0, bonus: 0, pp: 0, playBet: folded ? 0 : A };
+  if (!folded) {
+    if (!out.qualifies) { out.ante = 2 * A; out.play = A; out.outcome = 'noqualify'; }
+    else if (p.score > d.score) { out.ante = 2 * A; out.play = 2 * A; out.outcome = 'win'; }
+    else if (p.score === d.score) { out.ante = A; out.play = A; out.outcome = 'push'; }
+    else out.outcome = 'lose';
+    out.bonus = A * (ANTE_BONUS[p.cat] || 0);
+    if (P) out.pp = PAIR_PLUS[p.cat] ? P + P * PAIR_PLUS[p.cat] : 0;
+  } else out.outcome = 'fold';                       // folding forfeits the Ante and the Pair Plus
+  out.returned = out.ante + out.play + out.bonus + out.pp;
+  out.staked = A + P + out.playBet;
+  out.net = out.returned - out.staked;
+  return out;
+}
+
+/* ================= state + store ================= */
+const CATS = ['play', 'fold', 'queen'];
+const CAT_LABEL = { play: 'Play hands', fold: 'Fold hands', queen: 'Queen-high (close calls)' };
+const DEFAULTS = { min: 1000, start: 100000, showOptimal: true, pauseMistakes: false, vibrate: true, speed: 'normal' };
+const SPEED = { slow: 500, normal: 280, fast: 110 };
+const MAX_MULT = 50, LOG_MAX = 50, KEY = 'tcp-trainer-v1';
+
+function newStats() {
+  const cats = {};
+  for (const c of CATS) cats[c] = { n: 0, ok: 0 };
+  return { graded: 0, optimal: 0, streak: 0, best: 0, hints: 0, rounds: 0, net: 0, rebuys: 0, cats };
+}
+
+const S = {
+  settings: { ...DEFAULTS },
+  balance: DEFAULTS.start, bets: { ante: 0, pp: 0 }, last: { ante: 0, pp: 0 }, spot: 'ante',
+  phase: 'bet', busy: false, waiting: false, gotIt: null,
+  player: [], dealer: [], hidden: true, played: false, result: null, seen: new Set(), pendingMin: false, pendingReset: false,
+  banner: null, hint: null, hinted: false,
+  session: newStats(), lifetime: newStats(), log: [], storageOK: true
+};
+
+const Store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.v === 1) {
+          Object.assign(S.settings, d.settings || {});
+          if (Number.isFinite(d.balance)) S.balance = d.balance;
+          if (d.lifetime) { const st = newStats(); Object.assign(st, d.lifetime, { cats: Object.assign(st.cats, d.lifetime.cats || {}) }); S.lifetime = st; }
+          if (Array.isArray(d.log)) S.log = d.log.slice(0, LOG_MAX);
+        }
+      }
+      localStorage.setItem(KEY + ':probe', '1'); localStorage.removeItem(KEY + ':probe');
+      S.storageOK = true;
+    } catch (e) { S.storageOK = false; }
+  },
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, settings: S.settings, balance: S.balance, lifetime: S.lifetime, log: S.log })); S.storageOK = true; }
+    catch (e) { S.storageOK = false; }
+  }
+};
+
+/* ================= game ================= */
+let render = () => {};
+let sleep = ms => new Promise(r => setTimeout(r, ms));
+const beat = (f = 1) => sleep(SPEED[S.settings.speed] * f);
+const maxBet = () => S.settings.min * MAX_MULT;
+const needed = () => 2 * S.bets.ante + S.bets.pp;      // ante, pair plus, and room for the Play bet
+const betValid = () => S.bets.ante >= S.settings.min && S.bets.ante <= maxBet() && S.bets.pp <= maxBet() && needed() <= S.balance;
+
+function selectSpot(spot) { if (S.phase === 'bet' && !S.busy && (spot === 'ante' || spot === 'pp')) { S.spot = spot; render(); } }
+function canAdd(amt) {
+  const b = { ...S.bets }; b[S.spot] += amt;
+  return b[S.spot] <= maxBet() && 2 * b.ante + b.pp <= S.balance;
+}
+function addChip(amt) {
+  if (S.phase !== 'bet' || S.busy) return;
+  if (canAdd(amt)) { S.bets[S.spot] += amt; S.result = null; }
+  render();
+}
+function clearBet() { if (S.phase === 'bet' && !S.busy) { S.bets = { ante: 0, pp: 0 }; S.result = null; render(); } }
+function rebet() {
+  if (S.phase !== 'bet' || S.busy || !S.last.ante) return;
+  if (2 * S.last.ante + S.last.pp <= S.balance) { S.bets = { ...S.last }; S.result = null; }
+  render();
+}
+function rebuy() {
+  if (S.phase !== 'bet' || S.busy || S.balance >= 2 * S.settings.min) return;
+  S.balance = S.settings.start; S.session.rebuys++; S.lifetime.rebuys++;
+  Store.save(); render();
+}
+
+async function deal() {
+  if (S.phase !== 'bet' || S.busy || !betValid()) return;
+  S.busy = true;
+  S.banner = null; S.hint = null; S.hinted = false; S.explain = ''; S.result = null; S.played = false; S.seen = new Set();
+  S.balance -= S.bets.ante + S.bets.pp; S.last = { ...S.bets };
+  S.player = []; S.dealer = []; S.hidden = true;
+  const deck = Rng.shuffle(Array.from({ length: 52 }, (_, i) => i));
+  S.phase = 'dealing'; render();
+  for (let i = 0; i < 3; i++) { await beat(); S.player.push(deck.pop()); render(); await beat(0.5); S.dealer.push(deck.pop()); render(); }
+  S.phase = 'decide'; S.busy = false; render();
+}
+
+async function decide(action) {
+  if (S.phase !== 'decide' || S.busy || !(action in LABEL)) return;
+  S.busy = true;
+  const opt = analyze(S.player);
+  const wrong = grade(action, opt);
+  S.hint = null;
+  if (action === 'play') { S.balance -= S.bets.ante; S.played = true; }
+  S.phase = 'reveal'; render();
+  await gotItPause(wrong);
+  await beat(); S.hidden = false; render();
+  await beat(0.8);
+  settle(action === 'fold');
+}
+
+function clearBets() { S.bets = { ante: 0, pp: 0 }; S.last = { ante: 0, pp: 0 }; }
+function resetBankroll() { S.balance = S.settings.start; S.bets = { ante: 0, pp: 0 }; }
+
+function settle(folded) {
+  const r = settleRound(S.player, S.dealer, S.bets, folded);
+  S.balance += r.returned; S.result = r; r.bets = { ...S.bets }; S.played = false;
+  for (const st of [S.session, S.lifetime]) { st.rounds++; st.net += r.net; }
+  if (S.pendingMin) { clearBets(); S.pendingMin = false; }
+  if (S.pendingReset) { resetBankroll(); S.pendingReset = false; }
+  if (needed() > S.balance) S.bets = { ante: 0, pp: 0 };
+  S.phase = 'bet'; S.busy = false;
+  Store.save(); render();
+}
+
+/* ================= coach ================= */
+function grade(action, opt) {
+  const ok = action === opt.action, hinted = S.hinted, cat = categoryOf(opt);
+  if (!hinted) for (const st of [S.session, S.lifetime]) {
+    st.graded++; st.cats[cat].n++;
+    if (ok) { st.optimal++; st.cats[cat].ok++; st.streak++; if (st.streak > st.best) st.best = st.streak; }
+    else st.streak = 0;
+  }
+  const label = handText(S.player);
+  const tail = `Optimal: ${LABEL[opt.action]} · ${label}` + (hinted ? ' (hinted)' : '');
+  S.banner = ok ? { kind: 'ok', text: tail } : { kind: 'bad', text: `Not optimal: you ${PAST[action]}. ${tail}` };
+  S.explain = reasonFor(opt, S.player);
+  if (!ok) {
+    if (!hinted) { S.log.unshift({ label: label + ' (' + S.player.map(cardName).join(' ') + ')', you: LABEL[action], opt: LABEL[opt.action], t: Date.now() }); S.log.length = Math.min(S.log.length, LOG_MAX); }
+    if (S.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) {} }
+  }
+  S.hinted = false;
+  return !ok;
+}
+
+function showHint() {
+  if (S.busy || !S.settings.showOptimal || S.phase !== 'decide') return;
+  const a = analyze(S.player);
+  S.hint = { action: a.action, reason: reasonFor(a, S.player) };
+  if (!S.hinted) { S.hinted = true; S.session.hints++; S.lifetime.hints++; }
+  render();
+}
+
+async function gotItPause(wrong) {
+  if (!wrong || !S.settings.pauseMistakes) return;
+  S.waiting = true; render();
+  await new Promise(r => { S.gotIt = r; });
+  S.waiting = false; S.gotIt = null;
+}
+function gotIt() { if (S.gotIt) S.gotIt(); }
+
+/* ================= self-test (?test) ================= */
+function selfTest() {
+  const R = { '2': 0, '3': 1, '4': 2, '5': 3, '6': 4, '7': 5, '8': 6, '9': 7, '10': 8, J: 9, Q: 10, K: 11, A: 12 };
+  const mk = s => s.split(' ').map((t, i) => { const suit = t.endsWith('s') ? 0 : t.endsWith('h') ? 1 : t.endsWith('d') ? 2 : t.endsWith('c') ? 3 : i % 4; return R[t.replace(/[shdc]$/, '')] * 4 + suit; });
+  const cases = [
+    ['Qs 6h 4d', 'play', 'Q-6-4 is the threshold'], ['Qs 6h 3d', 'fold', 'Just below Q-6-4'], ['Qs 7h 2d', 'play', 'Q-7 beats Q-6'],
+    ['Js 10h 8d', 'fold', 'Jack high'], ['Ks 3h 2d', 'play', 'King high'], ['2s 2h 3d', 'play', 'Lowest pair'],
+    ['As 2h 3d', 'play', 'A-2-3 straight'], ['Qs Kh Ad', 'play', 'Q-K-A straight'], ['2s 4s 6s', 'play', 'Low flush'], ['As 6h 2d', 'play', 'Ace high']
+  ];
+  const rows = cases.map(([hand, want, note], n) => {
+    let got;
+    try { got = analyze(mk(hand)).action; } catch (e) { got = 'error: ' + e.message; }
+    return { n: n + 1, hand, note, want, got, ok: got === want };
+  });
+  const names = [['Ks Ah 2d', 'High card'], ['As 2h 3d', 'Straight'], ['5h 6h 7h', 'Straight flush'], ['9s 9h 9d', 'Three of a kind']];
+  for (const [hand, want] of names) { const got = evaluate(mk(hand)).name; rows.push({ n: rows.length + 1, hand, note: 'Hand name', want, got, ok: got === want }); }
+  const counts = [0, 0, 0, 0, 0, 0];
+  const T = scoreTable();
+  for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) for (let c = b + 1; c < 52; c++) counts[T[idx3(a, b, c)] >> 12]++;
+  const want = [16440, 3744, 1096, 720, 52, 48];
+  rows.push({ n: rows.length + 1, hand: 'All 22,100', note: 'Category counts', want: want.join(','), got: counts.join(','), ok: counts.join() === want.join() });
+  let ev = 0; for (let c = 0; c < 6; c++) ev += counts[c] * (PAIR_PLUS[c] || -1);
+  const edge = (-100 * ev / 22100).toFixed(2);
+  rows.push({ n: rows.length + 1, hand: 'Pair Plus', note: 'House edge', want: '7.28', got: edge, ok: edge === '7.28' });
+  return { rows, pass: rows.every(r => r.ok) };
+}
+
+/* ================= ui ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function money(c, signed) {
+  const neg = c < 0; c = Math.abs(Math.round(c));
+  const r = c % 100;
+  return (neg ? '-' : signed ? '+' : '') + '$' + Math.floor(c / 100).toLocaleString('en-US') + (r ? '.' + String(r).padStart(2, '0') : '');
+}
+function cardHTML(c, key, hidden) {
+  const cls = S.seen.has(key) ? '' : ' in'; S.seen.add(key);
+  if (hidden) return `<div class="card back${cls}"></div>`;
+  const s = suitOf(c);
+  return `<div class="card${s === 1 || s === 2 ? ' red' : ''}${cls}"><b>${RANKS[rankOf(c)]}</b><i>${SUITS[s]}</i><em>${SUITS[s]}</em></div>`;
+}
+function handHTML(cards, who, hidden) {
+  const slots = [];
+  for (let i = 0; i < 3; i++) slots.push(i < cards.length ? cardHTML(cards[i], who + i + (hidden ? 'h' : ''), hidden) : '<div class="card slot"></div>');
+  return `<div class="cards">${slots.join('')}</div>`;
+}
+const netTag = n => `<small class="${n > 0 ? 'w' : n < 0 ? 'l' : 'p'}">${n > 0 ? 'Win ' + money(n, true) : n < 0 ? 'Lose ' + money(n) : 'Push'}</small>`;
+
+function renderTable() {
+  const r = S.result;
+  const dTotal = S.dealer.length === 3 && !S.hidden ? handText(S.dealer) + (r && !r.qualifies ? ' · does not qualify' : '') : '';
+  $('dealer').innerHTML = `<div class="zlabel">Dealer</div>${handHTML(S.dealer, 'd', S.hidden)}<div class="total">${esc(dTotal)}</div>`;
+  const betting = S.phase === 'bet' && !S.busy;
+  let ante = '', play = '', pp = '';
+  if (r) {
+    ante = r.outcome === 'fold' ? '<small class="l">Folded</small>' : netTag(r.ante - r.bets.ante + r.bonus);
+    play = r.playBet ? netTag(r.play - r.playBet) : '';
+    pp = r.bets.pp ? netTag(r.pp - r.bets.pp) : '';
+  }
+  const pBet = r ? r.playBet : S.played ? S.bets.ante : 0;
+  const spot = (k, label, amt, extra, sel) => `<button class="spot${sel ? ' on' : ''}" data-spot="${k}"${betting ? '' : ' disabled'}><span>${label}</span><b>${money(amt)}</b>${extra || ''}</button>`;
+  $('player').innerHTML = `${handHTML(S.player, 'p', false)}<div class="total">${S.player.length === 3 ? esc(handText(S.player)) : ''}</div>
+    <div class="spots">${spot('ante', 'Ante', S.bets.ante, ante + (r && r.bonus ? `<small class="w">Bonus ${money(r.bonus, true)}</small>` : ''), betting && S.spot === 'ante')}${spot('play', 'Play', pBet, play, false)}${spot('pp', 'Pair Plus', S.bets.pp, pp, betting && S.spot === 'pp')}</div>
+    <div class="zlabel">You${r ? ' · round ' + (r.net ? money(r.net, true) : 'even') : ''}</div>`;
+}
+
+function barHTML() {
+  const btn = (act, label, on, cls) => `<button class="btn ${cls || ''}${S.hint && S.hint.action === act ? ' ring' : ''}" data-act="${act}"${on ? '' : ' disabled'}>${label}</button>`;
+  if (S.waiting) return `<button class="btn gold tall" data-act="gotit">Got it</button>`;
+  if (S.phase === 'bet') {
+    const min = S.settings.min;
+    if (S.balance < 2 * min) return `<div class="row"><div class="note">Balance is below the ${money(2 * min)} needed for an Ante and Play.</div></div><div class="row">${btn('rebuy', 'Rebuy ' + money(S.settings.start), true, 'gold')}</div>`;
+    const chips = [1, 2, 5, 10, 25].map(m => `<button class="chip" data-chip="${m * min}"${canAdd(m * min) ? '' : ' disabled'}>${money(m * min)}</button>`).join('');
+    const can = S.last.ante && 2 * S.last.ante + S.last.pp <= S.balance && (S.bets.ante !== S.last.ante || S.bets.pp !== S.last.pp);
+    return `<div class="row">${chips}</div><div class="row">${btn('clear', 'Clear', S.bets.ante + S.bets.pp > 0)}${btn('rebet', 'Rebet', can)}${btn('deal', 'Deal', betValid(), 'pri')}</div>`;
+  }
+  const on = S.phase === 'decide' && !S.busy;
+  return `<div class="row"><div class="note">${on ? 'Play (bet ' + money(S.bets.ante) + ' more) or fold?' : S.phase === 'dealing' ? 'Dealing…' : 'Dealer reveals…'}</div></div>` +
+    `<div class="row">${btn('fold', 'Fold', on)}${btn('play', 'Play ' + money(S.bets.ante), on, 'pri')}</div>`;
+}
+
+function uiRender() {
+  $('bal').textContent = money(S.balance);
+  const inRound = S.phase !== 'bet';
+  $('betv').textContent = money(inRound ? S.bets.ante + S.bets.pp + (S.played ? S.bets.ante : 0) : S.bets.ante + S.bets.pp);
+  $('nosave').hidden = S.storageOK;
+  renderTable();
+  const b = $('banner'), deciding = S.phase === 'decide' && !S.busy;
+  b.className = S.banner ? S.banner.kind : '';
+  b.textContent = S.banner ? S.banner.text : S.phase === 'bet' ? 'Tap Ante or Pair Plus, add chips, then Deal' : deciding ? 'Your move: Play or Fold' : '';
+  $('hintrow').className = S.settings.showOptimal ? '' : 'off';
+  $('bHint').disabled = !deciding;
+  $('hinttxt').textContent = S.hint ? S.hint.reason : S.explain || '';
+  $('bar').innerHTML = barHTML();
+}
+
+/* ----- dialogs and sheets ----- */
+function confirmDialog(text, yes, no) {
+  return new Promise(res => {
+    const d = $('dlg');
+    d.innerHTML = `<div class="box"><p>${esc(text)}</p><div class="row"><button class="btn" data-v="0">${esc(no)}</button><button class="btn gold" data-v="1">${esc(yes)}</button></div></div>`;
+    d.hidden = false;
+    d.onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; d.hidden = true; d.onclick = null; res(t.dataset.v === '1'); };
+  });
+}
+let ask = (...a) => confirmDialog(...a);
+const closeBtn = '<button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function openSheet(html) { const s = $('sheet'); s.innerHTML = html; s.hidden = false; s.scrollTop = 0; }
+function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; sheetKind = null; }
+let sheetKind = null, statsTab = 'session';
+
+const SETTINGS_UI = [
+  { k: 'min', label: 'Table minimum', opts: [500, 1000, 2500, 5000, 10000].map(v => [v, money(v)]), sub: () => `Ante and Pair Plus maximum ${money(S.settings.min * MAX_MULT)} each` },
+  { k: 'start', label: 'Starting balance', opts: [50000, 100000, 250000, 500000].map(v => [v, money(v)]) },
+  { k: 'showOptimal', label: 'Show optimal button', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'pauseMistakes', label: 'Pause on mistakes', opts: [[false, 'Off'], [true, 'On']] },
+  { k: 'vibrate', label: 'Vibrate on mistake', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'speed', label: 'Deal speed', opts: [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] }
+];
+
+const RULES_HTML = `<div class="set"><h3>How to play</h3>
+  <p>Bet an Ante (and optionally Pair Plus). You and the dealer get three cards. Look at yours, then <b>Play</b> by matching your Ante, or <b>Fold</b> and lose the Ante and Pair Plus.</p>
+  <p>The dealer needs queen-high or better to qualify. If the dealer does not qualify, the Ante pays 1:1 and the Play bet pushes. Otherwise the higher hand wins both Ante and Play 1:1; a tie pushes.</p>
+  <p>Hands, best first: straight flush, three of a kind, straight, flush, pair, high card. A-2-3 is the lowest straight; Q-K-A the highest.</p></div>
+  <div class="set"><h3>Payouts</h3><dl class="kv"><dt>Ante bonus: straight / trips / straight flush</dt><dd>1 / 4 / 5 to 1</dd><dt>Pair Plus: pair / flush / straight</dt><dd>1 / 3 / 6 to 1</dd><dt>Pair Plus: trips / straight flush</dt><dd>30 / 40 to 1</dd></dl>
+  <div class="sub">Ante bonus is paid whenever you play, win or lose. Pair Plus pays on your hand alone.</div></div>
+  <div class="set"><h3>Optimal strategy</h3><p>Play every hand that is <b>Q-6-4 or better</b>; fold everything worse. Compare high cards one at a time: Q-7-2 plays, Q-6-3 folds, any pair or better plays.</p>
+  <dl class="kv"><dt>House edge, Ante and Play</dt><dd>3.37% of the Ante</dd><dt>House edge, Pair Plus</dt><dd>7.28%</dd></dl></div>`;
+
+function settingsHTML() {
+  const rows = SETTINGS_UI.map((u, ui) => {
+    const cur = S.settings[u.k];
+    return `<div class="set"><h3>${u.label}</h3><div class="seg">` +
+      u.opts.map((o, oi) => `<button data-set="${ui}" data-opt="${oi}" class="${o[0] === cur ? 'on' : ''}">${o[1]}</button>`).join('') + '</div>' +
+      (u.sub ? `<div class="sub">${u.sub()}</div>` : '') + '</div>';
+  }).join('');
+  const note = S.phase === 'bet' ? 'Changing the table minimum clears your bets.' : 'A hand is in progress. Bet and bankroll changes apply when it ends.';
+  return `<div class="shead"><h2>Settings</h2>${closeBtn}</div><div class="sbody"><div class="sub" style="margin:0 0 10px">${note}</div>${rows}${RULES_HTML}</div>`;
+}
+
+async function setSetting(k, v) {
+  if (S.settings[k] === v) return;
+  S.settings[k] = v;
+  // A hand in progress keeps its stakes: bet and bankroll changes wait until it settles.
+  const inHand = () => S.phase !== 'bet';
+  if (k === 'start') {
+    const when = inHand() ? ' when this hand ends' : '';
+    const reset = await ask(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}${when}?`, 'Reset bankroll', 'Keep ' + money(S.balance));
+    // The hand may have settled while the dialog was open, so look again; the latest answer wins.
+    S.pendingReset = false;
+    if (reset) { if (inHand()) S.pendingReset = true; else resetBankroll(); }
+  }
+  if (k === 'min') { if (inHand()) S.pendingMin = true; else clearBets(); }
+  Store.save(); render();
+  if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
+}
+
+function statsHTML() {
+  const st = S[statsTab];
+  const pct = (ok, n) => n ? (100 * ok / n).toFixed(1) + '%' : '—';
+  const cats = CATS.map(c => `<dt>${CAT_LABEL[c]}</dt><dd>${pct(st.cats[c].ok, st.cats[c].n)} <span style="font-weight:400;color:var(--dim)">(${st.cats[c].ok}/${st.cats[c].n})</span></dd>`).join('');
+  const log = S.log.length
+    ? `<ul class="log">${S.log.map(m => `<li>${esc(m.label)}: you chose ${esc(m.you)}, optimal ${esc(m.opt)}<small>${new Date(m.t).toLocaleString()}</small></li>`).join('')}</ul>`
+    : '<div class="sub">No mistakes logged.</div>';
+  return `<div class="shead"><h2>Stats</h2>${closeBtn}</div><div class="sbody">
+    <div class="seg" style="margin-bottom:10px"><button data-tab="session" class="${statsTab === 'session' ? 'on' : ''}">Session</button><button data-tab="lifetime" class="${statsTab === 'lifetime' ? 'on' : ''}">Lifetime</button></div>
+    <div class="set"><h3>Decisions</h3><dl class="kv"><dt>Graded</dt><dd>${st.graded}</dd><dt>Optimal</dt><dd>${pct(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Hinted decisions are left out of accuracy and streaks.</div></div>
+    <div class="set"><h3>Accuracy by spot</h3><dl class="kv">${cats}</dl></div>
+    <div class="set"><h3>Bankroll</h3><dl class="kv"><dt>Balance</dt><dd>${money(S.balance)}</dd><dt>Rounds played</dt><dd>${st.rounds}</dd><dt>Net result</dt><dd>${money(st.net, true)}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl></div>
+    <div class="set"><h3>Mistake log, last ${LOG_MAX}</h3>${log}</div>
+    <div class="set"><div class="row" style="height:48px"><button class="btn" data-resetstats>Reset stats</button></div></div></div>`;
+}
+
+function testHTML(res) {
+  const rows = res.rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.hand)}</td><td>${esc(r.note)}</td><td>${esc(r.got)}${r.ok ? '' : ` <span class="fail">(want ${esc(r.want)})</span>`}</td><td class="${r.ok ? 'pass' : 'fail'}">${r.ok ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+  const passed = res.rows.filter(r => r.ok).length;
+  return `<div class="shead"><h2>Self-test</h2>${closeBtn}</div><div class="sbody">
+    <div id="testResult" class="verdict ${res.pass ? 'pass' : 'fail'}">${res.pass ? 'PASS' : 'FAIL'}: ${passed} of ${res.rows.length} cases</div>
+    <table class="t"><tr><th>#</th><th>Hand</th><th>Case</th><th>Result</th><th></th></tr>${rows}</table></div>`;
+}
+
+function wire() {
+  $('bar').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    if (t.dataset.chip) return addChip(+t.dataset.chip);
+    const a = t.dataset.act;
+    if (a === 'deal') deal(); else if (a === 'clear') clearBet(); else if (a === 'rebet') rebet(); else if (a === 'rebuy') rebuy();
+    else if (a === 'gotit') gotIt(); else if (a === 'play' || a === 'fold') decide(a);
+  });
+  $('player').addEventListener('click', e => { const t = e.target.closest('[data-spot]'); if (t && !t.disabled) selectSpot(t.dataset.spot); });
+  $('bHint').addEventListener('click', showHint);
+  $('bSet').addEventListener('click', () => { sheetKind = 'settings'; openSheet(settingsHTML()); });
+  $('bStats').addEventListener('click', () => { sheetKind = 'stats'; openSheet(statsHTML()); });
+  $('sheet').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if ('close' in t.dataset) return closeSheet();
+    if (t.dataset.set) { const u = SETTINGS_UI[+t.dataset.set]; return setSetting(u.k, u.opts[+t.dataset.opt][0]); }
+    if (t.dataset.tab) { statsTab = t.dataset.tab; $('sheet').innerHTML = statsHTML(); return; }
+    if ('resetstats' in t.dataset && await confirmDialog('Reset all stats and the mistake log? Your balance is kept.', 'Reset stats', 'Cancel')) {
+      S.session = newStats(); S.lifetime = newStats(); S.log = []; Store.save(); $('sheet').innerHTML = statsHTML();
+    }
+  });
+}
+
+function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('seed')) Rng.seed(q.get('seed'));
+  Store.load();
+  render = uiRender;
+  wire();
+  uiRender();
+  if (q.has('test')) {
+    const res = selfTest();
+    document.title = (res.pass ? 'PASS' : 'FAIL') + ' · Three Card Poker Trainer';
+    sheetKind = 'test'; openSheet(testHTML(res));
+  }
+}
+
+globalThis.TCP = { setSetting, RANKS, CAT, CAT_NAME, ANTE_BONUS, PAIR_PLUS, QUALIFY, Q64, Rng, S, Store, evaluate, handText, scoreTable, idx3, analyze, reasonFor, categoryOf, settleRound,
+  selfTest, selectSpot, addChip, clearBet, rebet, rebuy, deal, decide, showHint, gotIt, money, newStats,
+  headless() { sleep = () => Promise.resolve(); }, answerDialogs(fn) { ask = fn; } };
+if (typeof document !== 'undefined') boot();
+</script>
+</body>
+</html>

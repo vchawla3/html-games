@@ -1,44 +1,68 @@
 # html-games
 
-Small browser games, published with GitHub Pages at https://vchawla3.github.io/html-games/
+Small browser games for learning and practicing blackjack, craps and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
 
-| Game | Play | Folder |
-| --- | --- | --- |
-| Blackjack Trainer | [play](https://vchawla3.github.io/html-games/blackjack/) · [self-test](https://vchawla3.github.io/html-games/blackjack/?test) | `blackjack/` |
+Every game grades your decisions and has an **Optimal?** button that shows the best move and why. Each one is a single HTML file with no ads, no tracking and no network access, so it also works offline, or as a copy saved to your device. Play money only. These rules are the repository's mandate; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Game | What it teaches | Play | Folder |
+| --- | --- | --- | --- |
+| Blackjack Trainer | Basic strategy (S17 and H17, 4 to 8 decks), graded on every decision | [play](https://vchawla3.github.io/html-games/blackjack/) · [self-test](https://vchawla3.github.io/html-games/blackjack/?test) | `blackjack/` |
+| Three Card Poker Trainer | When to play or fold (Q-6-4), with the exact expected value of both choices | [play](https://vchawla3.github.io/html-games/three-card-poker/) · [self-test](https://vchawla3.github.io/html-games/three-card-poker/?test) | `three-card-poker/` |
+| Craps Trainer | The layout, payouts and house edge of every bet; line bets with full odds | [play](https://vchawla3.github.io/html-games/craps/) · [self-test](https://vchawla3.github.io/html-games/craps/?test) | `craps/` |
+| Texas Hold'em Trainer | No-limit hold'em against 1 to 5 computer players, coached on position, equity and pot odds | [play](https://vchawla3.github.io/html-games/holdem/) · [self-test](https://vchawla3.github.io/html-games/holdem/?test) | `holdem/` |
+
+Append `?test` to any game's URL to run its self-test in your browser, or `?seed=anything` for reproducible deals and rolls.
+
+## How each game coaches
+
+- **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
+- **Three Card Poker**: the coach computes the exact expected value of Play and Fold over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
+- **Craps**: each bet you place is graded by its house edge. Pass, Don't Pass, Come, Don't Come and odds are optimal; everything else costs more. The hint tells you what to bet next, such as how much odds you can still take. The tests compute every bet's edge exactly through the game's own payout code.
+- **Texas Hold'em**: there is no single optimal strategy against unknown opponents, so the coach says what it uses. Preflop, it uses a position-based chart over a ranking of all 169 starting hands; after the flop, it compares your equity (by simulation against the hands each opponent likely holds, given their preflop action) with the pot odds. Close spots accept either choice.
 
 ## Layout
 
 ```
 index.html                  landing page that links to every game
 .nojekyll                   serve files as-is
-.github/workflows/pages.yml runs tests on every PR, deploys main to Pages
+CONTRIBUTING.md             the mandate, testing rules and how to add a game
+package.json                test scripts; Playwright for the browser tests
+.github/workflows/pages.yml runs every test on each PR, deploys main to Pages
+tests/
+  policy.test.js            static checks of the mandate for every page
+  browser.test.js           every page in Chromium: no requests, no errors, playable
+  helpers/load-game.js      loads a game's inline script into Node for unit tests
 blackjack/
   index.html                built game (generated, do not edit by hand)
   build.py                  embeds src/strategy.json into src/trainer.html
-  src/trainer.html          game source
-  src/strategy.json         basic strategy charts (S17 and H17)
-  tests/sim.js              self-test plus 80,000 simulated rounds
+  src/                      game source and basic-strategy charts
+  tests/                    payout tests, plus sim.js: self-test and 80,000 simulated rounds
+three-card-poker/
+  index.html                the game
+  tests/                    ranking, payouts, exhaustive strategy proof, simulation
+craps/
+  index.html                the game
+  tests/                    exact house edge of every bet, rule scenarios, coaching, simulation
+holdem/
+  index.html                the game
+  tests/                    evaluator, equity, side pots, betting rules, coach, simulated sessions
 ```
 
-Only the playable files are deployed; `src/`, `tests/` and `*.py` stay in the repo.
+Only the `*.html` files are deployed; `src/`, `tests/` and everything else stay in the repo.
 
-## Blackjack Trainer
-
-Edit `blackjack/src/`, then rebuild and test:
+## Running the tests
 
 ```
-python3 blackjack/build.py
-node blackjack/tests/sim.js
+npm ci
+npx playwright install chromium   # once, for the browser tests
+npm test
 ```
 
-CI fails if `blackjack/index.html` was not rebuilt after a source change. Append `?test` to the page URL to run the resolver self-test in the browser, or `?seed=123` for reproducible shuffles.
+`npm run test:policy`, `npm run test:games` and `npm run test:browser` run one part each. Blackjack is built from `blackjack/src/`: after editing it, run `python3 blackjack/build.py`; CI fails if `blackjack/index.html` is out of date.
 
 ## Adding a game
 
-1. Put it in its own folder with an `index.html` (for example `poker/index.html`).
-2. Add a card for it in the root `index.html` and a row in the table above.
-3. If it has tests, add a step for them to `.github/workflows/pages.yml`.
-4. Open a PR; it deploys when merged to `main`.
+See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-game). In short: one `index.html` in its own folder that follows the mandate, a test suite in `<game>/tests/`, a browser test, a card on the landing page and a row in the table above.
 
 ## One-time Pages setup
 
