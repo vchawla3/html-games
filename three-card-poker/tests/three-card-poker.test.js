@@ -218,4 +218,29 @@ test('settings changed mid-hand never touch the stakes on the table', async () =
   await T.setSetting('start', 500000);
   assert.equal(S.balance, 100000);
   S.settings.start = 100000;
+
+  // Re-review (a): the hand settles while the dialog is open, so the reset applies now, not after the next hand.
+  S = await newSession('dialog-outlives-hand');
+  S.balance = 100000;
+  let answer;
+  T.answerDialogs(() => new Promise(r => { answer = r; }));
+  T.addChip(1000);
+  await T.deal();
+  const changing = T.setSetting('start', 300000);
+  await T.decide('fold');
+  assert.equal(S.phase, 'bet');
+  answer(true); await changing;
+  assert.equal(S.balance, 300000);
+  assert.equal(S.pendingReset, false);
+
+  // Re-review (b): a later Keep cancels an earlier Reset during the same hand.
+  S = await newSession('keep-cancels-reset');
+  S.balance = 100000;
+  T.addChip(1000);
+  await T.deal();
+  T.answerDialogs(async () => true); await T.setSetting('start', 250000);
+  T.answerDialogs(async () => false); await T.setSetting('start', 100000);
+  await T.decide('fold');
+  assert.equal(S.balance, 99000, 'the bankroll is kept');
+  S.settings.start = 100000;
 });

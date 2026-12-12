@@ -539,14 +539,15 @@ async function setSetting(k, v) {
   if (S.settings[k] === v) return;
   S.settings[k] = v;
   // A hand in progress keeps its stakes: bet and bankroll changes wait until it settles.
-  const inHand = S.phase !== 'bet';
+  const inHand = () => S.phase !== 'bet';
   if (k === 'start') {
-    const when = inHand ? ' when this hand ends' : '';
-    if (await ask(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}${when}?`, 'Reset bankroll', 'Keep ' + money(S.balance))) {
-      if (inHand) S.pendingReset = true; else resetBankroll();
-    }
+    const when = inHand() ? ' when this hand ends' : '';
+    const reset = await ask(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}${when}?`, 'Reset bankroll', 'Keep ' + money(S.balance));
+    // The hand may have settled while the dialog was open, so look again; the latest answer wins.
+    S.pendingReset = false;
+    if (reset) { if (inHand()) S.pendingReset = true; else resetBankroll(); }
   }
-  if (k === 'min') { if (inHand) S.pendingMin = true; else clearBets(); }
+  if (k === 'min') { if (inHand()) S.pendingMin = true; else clearBets(); }
   Store.save(); render();
   if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
 }

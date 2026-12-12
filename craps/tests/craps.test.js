@@ -307,6 +307,11 @@ test('table state survives a reload', () => {
   assert.equal(S.balance, 12345); assert.equal(S.point, 8); assert.equal(S.settings.odds, '10x');
   assert.deepEqual({ ...S.bets }, { pass: 500, passOdds: 2500 });
   assert.equal(S.storageOK, true);
+  // Re-review (d): a lay saved by an earlier version in part units is trimmed to whole units, the rest refunded.
+  S.balance = 10000; S.point = 6; S.bets = { dp: 1000, dpOdds: 2500, dc5: 1000, dcOdds5: 1000, dc4: 500, dcOdds4: 100 };
+  C.Store.save(); C.Store.load();
+  assert.deepEqual({ ...S.bets }, { dp: 1000, dpOdds: 2400, dc5: 1000, dcOdds5: 900, dc4: 500 });
+  assert.equal(S.balance, 10000 + 100 + 100 + 100);
   delete globalThis.localStorage;
 });
 

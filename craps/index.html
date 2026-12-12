@@ -389,6 +389,14 @@ const Store = {
           if (Number.isFinite(d.balance)) S.balance = d.balance;
           if (d.bets && typeof d.bets === 'object') { for (const [k, v] of Object.entries(d.bets)) { try { defOf(k, 3); if (Number.isInteger(v) && v > 0) S.bets[k] = v; } catch (e) {} } }
           if ([0, ...NUMS].includes(d.point)) S.point = d.point;
+          // Lays saved before they went in whole units: return the part that would not pay exactly.
+          for (const k of Object.keys(S.bets)) {
+            const n = k === 'dpOdds' ? S.point : /^dcOdds\d+$/.test(k) ? +k.slice(6) : 0;
+            if (!n) continue;
+            const keep = S.bets[k] - S.bets[k] % layUnit(n);
+            S.balance += S.bets[k] - keep;
+            if (keep) S.bets[k] = keep; else delete S.bets[k];
+          }
           if (d.lifetime) { const st = newStats(); Object.assign(st, d.lifetime, { cats: Object.assign(st.cats, d.lifetime.cats || {}) }); S.lifetime = st; }
           if (Array.isArray(d.log)) S.log = d.log.slice(0, LOG_MAX);
         }

@@ -1,7 +1,7 @@
 {
   "name": "html-games",
   "private": true,
-  "description": "Single-file HTML games for learning and practising casino games. No network, no ads.",
+  "description": "Single-file HTML games for learning and practicing casino games. No network, no ads.",
   "license": "MIT",
   "scripts": {
     "build": "python3 blackjack/build.py",
