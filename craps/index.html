@@ -297,16 +297,19 @@ function oddsMult(setting, n) { return ODDS_MULTS[setting](n); }
 // Maximum lay so the win equals the take-odds limit: lay = flat * mult * 6 / ways.
 function layMax(flat, setting, n) { return Math.floor(flat * oddsMult(setting, n) * 6 / WAYS[n]); }
 
+// Lay odds pay 1:2, 2:3 or 5:6, so they go in multiples of $2, $3 or $6 to pay exactly, as at a casino.
+const layUnit = n => LAY_ODDS[n][1] * 100;
 function canPlace(key, state, settings) {
   const { point, bets } = state, min = settings.min, flatMax = min * 50;
   const b = k => bets[k] || 0;
+  const lay = (flat, n) => { const unit = layUnit(n); return { ok: true, odds: true, unit, max: Math.floor(layMax(flat, settings.odds, n) / unit) * unit }; };
   let m;
   if (key === 'pass' || key === 'dp') return point ? { ok: false, why: 'line bets go down before the come-out roll' } : { ok: true, max: flatMax };
   if (key === 'come' || key === 'dc') return point ? { ok: true, max: flatMax } : { ok: false, why: 'it opens once a point is set (use Pass / Don\'t Pass now)' };
   if (key === 'passOdds') return point && b('pass') ? { ok: true, odds: true, max: b('pass') * oddsMult(settings.odds, point) } : { ok: false, why: 'it needs a Pass Line bet with a point set' };
-  if (key === 'dpOdds') return point && b('dp') ? { ok: true, odds: true, max: layMax(b('dp'), settings.odds, point) } : { ok: false, why: "it needs a Don't Pass bet with a point set" };
+  if (key === 'dpOdds') return point && b('dp') ? lay(b('dp'), point) : { ok: false, why: "it needs a Don't Pass bet with a point set" };
   if ((m = /^comeOdds(\d+)$/.exec(key))) return b('come' + m[1]) ? { ok: true, odds: true, max: b('come' + m[1]) * oddsMult(settings.odds, +m[1]) } : { ok: false, why: 'there is no Come bet on ' + m[1] };
-  if ((m = /^dcOdds(\d+)$/.exec(key))) return b('dc' + m[1]) ? { ok: true, odds: true, max: layMax(b('dc' + m[1]), settings.odds, +m[1]) } : { ok: false, why: "there is no Don't Come bet on " + m[1] };
+  if ((m = /^dcOdds(\d+)$/.exec(key))) return b('dc' + m[1]) ? lay(b('dc' + m[1]), +m[1]) : { ok: false, why: "there is no Don't Come bet on " + m[1] };
   if (/^(come|dc)\d+$/.test(key)) return { ok: false, why: 'Come bets travel there by themselves' };
   defOf(key, 3);
   return { ok: true, max: flatMax };
@@ -332,7 +335,8 @@ function judge(key, settings) {
 // The best thing to do next: a spot to bet, or 'roll'.
 function advise(state, settings, balance) {
   const { point, bets } = state, b = k => bets[k] || 0;
-  const room = k => { const c = canPlace(k, state, settings); return c.ok ? Math.min(c.max - b(k), balance) : 0; };
+  // Room left on an odds bet, in whole lay units so a lay always pays exactly.
+  const room = k => { const c = canPlace(k, state, settings), u = c.unit || 100; return c.ok ? Math.floor(Math.min(c.max - b(k), balance) / u) * u : 0; };
   if (!point && !b('pass') && !b('dp') && balance >= settings.min) return { key: 'pass', text: `Come-out roll: bet the Pass Line (${pct(EDGE_LINE)}) or Don't Pass (${pct(EDGE_DONT)}), the lowest-edge flat bets.` };
   if (point) {
     const take = [];
@@ -417,20 +421,39 @@ function placeBet(key) {
   const cur = S.bets[key] || 0;
   let amt = S.chip;
   if (MIN_GROUPS.has(d.group) && cur === 0 && amt < S.settings.min) amt = S.settings.min;
-  if (c.odds) { amt = Math.min(amt, c.max - cur, S.balance); if (amt <= 0) return say(`${d.name} is at the maximum (${money(c.max)}).`); }
+  if (c.odds) {
+    const u = c.unit || 1, cap = Math.min(c.max, cur + S.balance);
+    let target = Math.floor(Math.min(cur + amt, cap) / u) * u;
+    if (target <= cur && cur + u <= cap) target = cur + u;          // a chip smaller than the unit lays one unit
+    amt = target - cur;
+    if (amt <= 0) return say(cur + u > c.max ? `${d.name} is at the maximum (${money(c.max)}).`
+      : c.unit ? `${d.name} goes in multiples of ${money(u)} so it pays exactly, and your balance is too low.` : 'Not enough balance for that chip.');
+  }
   else if (cur + amt > c.max) return say(`${d.name}: the table maximum is ${money(c.max)}.`);
   if (amt > S.balance) return say('Not enough balance for that chip.');
   S.balance -= amt; S.bets[key] = cur + amt;
-  S.pending.push({ key, amt });
-  if (!S.gradedNow.has(key)) { S.gradedNow.add(key); grade(key); }
+  const entry = { key, amt };
+  if (!S.gradedNow.has(key)) {
+    // Remember what grading changes so Undo can take the bet back completely.
+    const group = d.group, snap = st => ({ graded: st.graded, optimal: st.optimal, streak: st.streak, best: st.best, cat: { ...st.cats[group] } });
+    entry.ungrade = { group, hinted: S.hinted, session: snap(S.session), lifetime: snap(S.lifetime), log: S.log.slice() };
+    S.gradedNow.add(key); grade(key);
+  }
+  S.pending.push(entry);
   render();
   return true;
 }
 
 function undo() {
   if (S.busy || S.waiting || !S.pending.length) return;
-  const { key, amt } = S.pending.pop();
+  const { key, amt, ungrade } = S.pending.pop();
   S.balance += amt; S.bets[key] -= amt; if (!S.bets[key]) delete S.bets[key];
+  if (ungrade) {
+    // Undo is last-in first-out, so this was the bet's first chip this roll: reverse its grade and log entry.
+    for (const k of ['session', 'lifetime']) { const st = S[k], was = ungrade[k]; Object.assign(st, { graded: was.graded, optimal: was.optimal, streak: was.streak, best: was.best }); st.cats[ungrade.group] = was.cat; }
+    S.log = ungrade.log; S.hinted = ungrade.hinted; S.gradedNow.delete(key);
+    S.banner = { kind: '', text: `Took back ${defOf(key, S.settings.field12).name}.` };
+  }
   render();
 }
 function clearNew() { while (S.pending.length && !S.busy) undo(); }
@@ -649,7 +672,7 @@ function rulesHTML() {
     ${row('pass')}${row('dp')}${row('passOdds', '2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8')}${row('dpOdds', '1:2 on 4/10, 2:3 on 5/9, 5:6 on 6/8')}
     ${row('place6', '7:6 (6 and 8)')}${row('place5', '7:5 (5 and 9)')}${row('place4', '9:5 (4 and 10)')}${row('field')}
     ${row('hard6', '9:1 (6 and 8)')}${row('hard4', '7:1 (4 and 10)')}${Object.keys(PROPS).map(k => row(k)).join('')}</table>
-    <div class="sub">Edges are per bet resolved. Place bets and hardways are off on the come-out roll and stay up after they win.</div></div>`;
+    <div class="sub">Edges are per bet resolved. Place bets and hardways are off on the come-out roll and stay up after they win. Lay odds go in multiples of $2 against 4/10, $3 against 5/9 and $6 against 6/8 so they pay exactly.</div></div>`;
 }
 
 function settingsHTML() {

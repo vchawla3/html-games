@@ -1,6 +1,6 @@
 # html-games
 
-Single-file HTML games for learning and practising casino games, deployed to GitHub Pages.
+Single-file HTML games for learning and practicing blackjack, craps and poker, deployed to GitHub Pages.
 
 Read CONTRIBUTING.md before changing anything. Its mandate is not optional:
 

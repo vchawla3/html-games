@@ -183,3 +183,39 @@ test('pause on mistakes waits for Got it', async () => {
     assert.equal(S.waiting, false);
   }
 });
+
+test('settings changed mid-hand never touch the stakes on the table', async () => {
+  // Review: changing the table minimum in the decide phase used to zero the bets after deal() had taken them.
+  let S = await newSession('mid-hand-min');
+  S.balance = 100000;
+  T.addChip(1000); T.selectSpot('pp'); T.addChip(1000);
+  await T.deal();
+  assert.equal(S.balance, 98000);
+  await T.setSetting('min', 2500);
+  assert.deepEqual({ ...S.bets }, { ante: 1000, pp: 1000 }, 'bets survive until the hand ends');
+  const before = S.balance;
+  await T.decide('play');
+  assert.equal(S.result.staked, 3000, 'ante, pair plus and play were all at risk');
+  assert.equal(S.balance - before, S.result.returned - 1000);
+  assert.deepEqual({ ...S.bets }, { ante: 0, pp: 0 }, 'the new minimum clears bets once the hand settles');
+  assert.deepEqual({ ...S.last }, { ante: 0, pp: 0 });
+  S.settings.min = 1000;
+
+  // Review: "Reset bankroll" confirmed mid-hand used to do nothing; it now applies when the hand settles.
+  S = await newSession('mid-hand-reset');
+  T.answerDialogs(async () => true);
+  S.balance = 50000;
+  T.addChip(1000);
+  await T.deal();
+  await T.setSetting('start', 250000);
+  assert.equal(S.balance, 49000, 'nothing changes during the hand');
+  await T.decide('fold');
+  assert.equal(S.balance, 250000);
+  // Between hands the reset is immediate, and declining keeps the balance.
+  await T.setSetting('start', 100000);
+  assert.equal(S.balance, 100000);
+  T.answerDialogs(async () => false);
+  await T.setSetting('start', 500000);
+  assert.equal(S.balance, 100000);
+  S.settings.start = 100000;
+});

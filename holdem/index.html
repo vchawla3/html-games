@@ -394,7 +394,7 @@ const LOG_MAX = 50, KEY = 'holdem-trainer-v1', UNIT = 100;
 function newStats() {
   const cats = {};
   for (const c of CATS) cats[c] = { n: 0, ok: 0 };
-  return { graded: 0, optimal: 0, streak: 0, best: 0, hints: 0, hands: 0, won: 0, net: 0, rebuys: 0, cats };
+  return { graded: 0, optimal: 0, streak: 0, best: 0, hints: 0, hands: 0, won: 0, net: 0, bbNet: 0, rebuys: 0, cats };
 }
 
 const S = {
@@ -402,10 +402,11 @@ const S = {
   players: [], button: -1, handNo: 0, street: 0, board: [], deck: [],
   currentBet: 0, minRaise: 0, raiseNo: 0, pfRaises: 0, actions: 0, toAct: -1,
   phase: 'idle', busy: false, waiting: false, gotIt: null, result: null, startStack: 0, seen: new Set(),
-  banner: null, hint: null, hinted: false, adviceCache: null,
+  banner: null, hint: null, hinted: false, adviceCache: null, tableBB: null,
   session: newStats(), lifetime: newStats(), log: [], storageOK: true
 };
-const bb = () => BLINDS[S.settings.blinds];
+// Blinds are fixed for a whole hand: S.tableBB is set between hands, so a change made mid-hand waits for the next one.
+const bb = () => S.tableBB || BLINDS[S.settings.blinds];
 const sb = () => Math.floor(bb() / 2 / UNIT) * UNIT;
 const buyin = () => 100 * bb();
 
@@ -446,7 +447,17 @@ function styleFor(i) {
   const k = ['regular', 'loose', 'tight', 'regular', 'loose'][i % 5];
   return { ...STYLES[k], label: k };
 }
+const inHand = () => S.phase === 'player' || S.phase === 'acting';
+// Apply a new blind level between hands; opponents reload to 100 big blinds of the new level.
+function applyBlinds() {
+  const want = BLINDS[S.settings.blinds];
+  if (inHand() || S.tableBB === want) return;
+  const changed = S.tableBB != null;
+  S.tableBB = want;
+  if (changed) for (const p of S.players) if (!p.human) p.stack = buyin();
+}
 function seatPlayers() {
+  applyBlinds();
   const want = 1 + S.settings.opponents, cur = S.players;
   const fresh = o => { resetSeat(o); return o; };
   const me = cur[0] || fresh({ name: 'You', human: true, stack: S.stack != null ? S.stack : buyin() });
@@ -471,10 +482,12 @@ function legal(i) {
   return { toCall, canCheck: toCall === 0, canCall: toCall > 0, canRaise, minTo, maxTo };
 }
 function put(p, amt) { p.stack -= amt; p.streetBet += amt; p.total += amt; if (p.stack === 0) p.allIn = true; }
+// Preflop pot has been raised, counting an all-in for less than a full raise (which does not bump pfRaises).
+const raisedPre = () => S.pfRaises > 0 || S.currentBet > bb();
 const PF_RANK = { none: 0, check: 1, limp: 2, call: 3, raise: 4 };
 function tagPreflop(p, kind) {
   if (S.street !== 0) return;
-  const tag = kind === 'raise' ? 'raise' : kind === 'call' ? (S.pfRaises > 0 ? 'call' : 'limp') : kind === 'check' ? 'check' : null;
+  const tag = kind === 'raise' ? 'raise' : kind === 'call' ? (raisedPre() ? 'call' : 'limp') : kind === 'check' ? 'check' : null;
   if (tag && PF_RANK[tag] > PF_RANK[p.pf]) p.pf = tag;
 }
 
@@ -565,7 +578,8 @@ function settleHand() {
   ps.forEach((p, i) => { p.stack += won[i]; p.won = won[i]; if (alive.length > 1 && !p.folded) p.shown = handName(scores[i]); });
   const me = ps[0], net = me.stack - S.startStack;
   S.result = { pots: detail, showdown: alive.length > 1, net, won };
-  for (const st of [S.session, S.lifetime]) { st.hands++; st.net += net; if (won[0] > 0) st.won++; }
+  // A pot counts as won only if you got back more than you put in (not just an uncalled bet returned).
+  for (const st of [S.session, S.lifetime]) { st.hands++; st.net += net; st.bbNet += net / bb(); if (won[0] > me.total) st.won++; }
   S.stack = me.stack;
   S.phase = 'done'; S.toAct = -1;
 }
@@ -619,10 +633,10 @@ function viewFor(i, samples) {
   const { bbSeat, sbSeat } = blindSeats();
   let behind = 0;
   if (S.street === 0 && i !== bbSeat) for (let k = (i + 1) % n; ; k = (k + 1) % n) { if (!ps[k].folded) behind++; if (k === bbSeat) break; }
-  const limpers = S.street === 0 && S.pfRaises === 0 ? ps.filter((q, j) => j !== i && j !== bbSeat && j !== sbSeat && q.pf === 'limp').length : 0;
+  const limpers = S.street === 0 && !raisedPre() ? ps.filter((q, j) => j !== i && j !== bbSeat && j !== sbSeat && q.pf === 'limp').length : 0;
   return {
     cards: p.cards, board: S.board, street: S.street, toCall: L.toCall, pot: potTotal(), stack: p.stack, streetBet: p.streetBet,
-    canRaise: L.canRaise, canCheck: L.canCheck, bb: bb(), nPlayers: n, behind, pos: posName(i), raises: S.pfRaises, limpers,
+    canRaise: L.canRaise, canCheck: L.canCheck, bb: bb(), nPlayers: n, behind, pos: posName(i), raises: S.street === 0 ? Math.max(S.pfRaises, raisedPre() ? 1 : 0) : S.pfRaises, limpers,
     isBB: i === bbSeat, isSB: i === sbSeat && n > 2,
     opps: ps.filter((q, j) => j !== i && !q.folded).map(rangeOf),
     seed: `${S.handNo}:${S.street}:${S.actions}:${i}`, samples
@@ -668,7 +682,7 @@ function botDecide(i) {
     if (kind === 'call' && L.canRaise && r < 0.08 * st.aggro) kind = 'raise';
     if (kind === 'raise' && !L.canRaise) kind = L.canCall ? 'call' : 'check';
     if (kind === 'call' && !L.canCall) kind = 'check';
-    const to = a.size === 'All-in' && kind === 'raise' ? L.maxTo : S.pfRaises === 0 ? (3 + v.limpers) * bb() : 3 * S.currentBet;
+    const to = a.size === 'All-in' && kind === 'raise' ? L.maxTo : !raisedPre() ? (3 + v.limpers) * bb() : 3 * S.currentBet;
     return { kind, to: kind === 'raise' ? to : 0 };
   }
   const e = equity(p.cards, S.board, v.opps, 250, `bot:${S.handNo}:${S.actions}:${i}`);
@@ -903,10 +917,8 @@ function setSetting(k, v) {
   if (S.settings[k] === v) return;
   S.settings[k] = v;
   if (k === 'table') S.players.forEach((p, i) => { if (!p.human) p.style = styleFor(i - 1); });
-  const between = S.phase !== 'player' && S.phase !== 'acting';
-  if (k === 'blinds' && between) for (const p of S.players) if (!p.human) p.stack = buyin();
-  if (k === 'opponents' && between) seatPlayers();
-  Store.save(); uiRender();
+  if ((k === 'blinds' || k === 'opponents') && !inHand()) seatPlayers();   // otherwise startHand applies it
+  Store.save(); render();
   if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
 }
 
@@ -921,7 +933,7 @@ function statsHTML() {
     <div class="seg" style="margin-bottom:10px"><button data-tab="session" class="${statsTab === 'session' ? 'on' : ''}">Session</button><button data-tab="lifetime" class="${statsTab === 'lifetime' ? 'on' : ''}">Lifetime</button></div>
     <div class="set"><h3>Decisions</h3><dl class="kv"><dt>Graded</dt><dd>${st.graded}</dd><dt>Matched the coach</dt><dd>${pc(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Forced spots and hinted decisions are not graded.</div></div>
     <div class="set"><h3>By street</h3><dl class="kv">${cats}</dl></div>
-    <div class="set"><h3>Results</h3><dl class="kv"><dt>Hands</dt><dd>${st.hands}</dd><dt>Pots won</dt><dd>${st.won}</dd><dt>Net</dt><dd>${money(st.net, true)}</dd><dt>Big blinds per 100 hands</dt><dd>${st.hands ? (100 * st.net / bb() / st.hands).toFixed(1) : '—'}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl></div>
+    <div class="set"><h3>Results</h3><dl class="kv"><dt>Hands</dt><dd>${st.hands}</dd><dt>Pots won</dt><dd>${st.won}</dd><dt>Net</dt><dd>${money(st.net, true)}</dd><dt>Big blinds per 100 hands</dt><dd>${st.hands ? (100 * st.bbNet / st.hands).toFixed(1) : '—'}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl></div>
     <div class="set"><h3>Mistake log, last ${LOG_MAX}</h3>${log}</div>
     <div class="set"><div class="row" style="height:48px"><button class="btn" data-resetstats>Reset stats</button></div></div></div>`;
 }
@@ -972,7 +984,7 @@ function boot() {
 
 globalThis.HOLDEM = { RANKS, CAT_NAME, PREFLOP_ORDER, CLASS_PCT, Rng, S, Store, evaluate, handName, classKey, equity, buildPots, awardPots, advise, advisePre, advisePost,
   legal, applyAction, nextToAct, startHand, newHand, act, rebuy, showHint, gotIt, raiseOptions, viewFor, adviceFor, botDecide, seatPlayers, blindSeats, potTotal, money, newStats, selfTest,
-  headless() { sleep = () => Promise.resolve(); } };
+  setSetting, headless() { sleep = () => Promise.resolve(); } };
 if (typeof document !== 'undefined') boot();
 </script>
 </body>

@@ -2,7 +2,7 @@
 
 ## The mandate
 
-This repository holds small games for **learning and practising** games such as blackjack. They are played from the GitHub Pages site and must stay simple, private and calm to use. Every game in the repository follows these rules, and pull requests that break them are not merged.
+This repository holds small games for **learning and practicing** casino games such as blackjack. They are played from the GitHub Pages site and must stay simple, private and calm to use. Every game in the repository follows these rules, and pull requests that break them are not merged.
 
 1. **One self-contained file.** A game is `<game>/index.html` with all of its HTML, CSS and JavaScript inline. Nothing is loaded from anywhere else: no scripts, stylesheets, fonts, images, sounds or data files. Draw with CSS, inline SVG, Unicode or `data:` URLs. Source and build steps may live in `<game>/src/`, but the build must produce that one file.
 2. **No network.** Once the page has loaded it makes no requests at all: no CDNs, web fonts, APIs, leaderboards, update checks or "phone home". The game works offline and from a saved copy of the file. Every page carries the standard Content-Security-Policy tag, so the browser itself blocks any request:

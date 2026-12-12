@@ -261,7 +261,7 @@ const S = {
   settings: { ...DEFAULTS },
   balance: DEFAULTS.start, bets: { ante: 0, pp: 0 }, last: { ante: 0, pp: 0 }, spot: 'ante',
   phase: 'bet', busy: false, waiting: false, gotIt: null,
-  player: [], dealer: [], hidden: true, played: false, result: null, seen: new Set(),
+  player: [], dealer: [], hidden: true, played: false, result: null, seen: new Set(), pendingMin: false, pendingReset: false,
   banner: null, hint: null, hinted: false,
   session: newStats(), lifetime: newStats(), log: [], storageOK: true
 };
@@ -345,10 +345,15 @@ async function decide(action) {
   settle(action === 'fold');
 }
 
+function clearBets() { S.bets = { ante: 0, pp: 0 }; S.last = { ante: 0, pp: 0 }; }
+function resetBankroll() { S.balance = S.settings.start; S.bets = { ante: 0, pp: 0 }; }
+
 function settle(folded) {
   const r = settleRound(S.player, S.dealer, S.bets, folded);
   S.balance += r.returned; S.result = r; r.bets = { ...S.bets }; S.played = false;
   for (const st of [S.session, S.lifetime]) { st.rounds++; st.net += r.net; }
+  if (S.pendingMin) { clearBets(); S.pendingMin = false; }
+  if (S.pendingReset) { resetBankroll(); S.pendingReset = false; }
   if (needed() > S.balance) S.bets = { ante: 0, pp: 0 };
   S.phase = 'bet'; S.busy = false;
   Store.save(); render();
@@ -495,6 +500,7 @@ function confirmDialog(text, yes, no) {
     d.onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; d.hidden = true; d.onclick = null; res(t.dataset.v === '1'); };
   });
 }
+let ask = (...a) => confirmDialog(...a);
 const closeBtn = '<button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 function openSheet(html) { const s = $('sheet'); s.innerHTML = html; s.hidden = false; s.scrollTop = 0; }
 function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; sheetKind = null; }
@@ -525,17 +531,23 @@ function settingsHTML() {
       u.opts.map((o, oi) => `<button data-set="${ui}" data-opt="${oi}" class="${o[0] === cur ? 'on' : ''}">${o[1]}</button>`).join('') + '</div>' +
       (u.sub ? `<div class="sub">${u.sub()}</div>` : '') + '</div>';
   }).join('');
-  return `<div class="shead"><h2>Settings</h2>${closeBtn}</div><div class="sbody">${rows}${RULES_HTML}</div>`;
+  const note = S.phase === 'bet' ? 'Changing the table minimum clears your bets.' : 'A hand is in progress. Bet and bankroll changes apply when it ends.';
+  return `<div class="shead"><h2>Settings</h2>${closeBtn}</div><div class="sbody"><div class="sub" style="margin:0 0 10px">${note}</div>${rows}${RULES_HTML}</div>`;
 }
 
 async function setSetting(k, v) {
   if (S.settings[k] === v) return;
   S.settings[k] = v;
-  if (k === 'start' && await confirmDialog(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}?`, 'Reset bankroll', 'Keep ' + money(S.balance))) {
-    if (S.phase === 'bet') { S.balance = v; S.bets = { ante: 0, pp: 0 }; }
+  // A hand in progress keeps its stakes: bet and bankroll changes wait until it settles.
+  const inHand = S.phase !== 'bet';
+  if (k === 'start') {
+    const when = inHand ? ' when this hand ends' : '';
+    if (await ask(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}${when}?`, 'Reset bankroll', 'Keep ' + money(S.balance))) {
+      if (inHand) S.pendingReset = true; else resetBankroll();
+    }
   }
-  if (k === 'min') { S.bets = { ante: 0, pp: 0 }; S.last = { ante: 0, pp: 0 }; }
-  Store.save(); uiRender();
+  if (k === 'min') { if (inHand) S.pendingMin = true; else clearBets(); }
+  Store.save(); render();
   if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
 }
 
@@ -600,9 +612,9 @@ function boot() {
   }
 }
 
-globalThis.TCP = { RANKS, CAT, CAT_NAME, ANTE_BONUS, PAIR_PLUS, QUALIFY, Q64, Rng, S, Store, evaluate, handText, scoreTable, idx3, analyze, reasonFor, categoryOf, settleRound,
+globalThis.TCP = { setSetting, RANKS, CAT, CAT_NAME, ANTE_BONUS, PAIR_PLUS, QUALIFY, Q64, Rng, S, Store, evaluate, handText, scoreTable, idx3, analyze, reasonFor, categoryOf, settleRound,
   selfTest, selectSpot, addChip, clearBet, rebet, rebuy, deal, decide, showHint, gotIt, money, newStats,
-  headless() { sleep = () => Promise.resolve(); } };
+  headless() { sleep = () => Promise.resolve(); }, answerDialogs(fn) { ask = fn; } };
 if (typeof document !== 'undefined') boot();
 </script>
 </body>

@@ -1,8 +1,8 @@
 # html-games
 
-Small browser games for learning and practising casino games, published with GitHub Pages at https://vchawla3.github.io/html-games/
+Small browser games for learning and practicing blackjack, craps and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
 
-Every game grades your decisions and has an **Optimal?** button that shows the best move and why. Each one is a single HTML file with no ads, no tracking and no network access, so it also works offline or saved to your device. Play money only. These rules are the repository's mandate; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Every game grades your decisions and has an **Optimal?** button that shows the best move and why. Each one is a single HTML file with no ads, no tracking and no network access, so it also works offline, or as a copy saved to your device. Play money only. These rules are the repository's mandate; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Game | What it teaches | Play | Folder |
 | --- | --- | --- | --- |
@@ -15,10 +15,10 @@ Append `?test` to any game's URL to run its self-test in your browser, or `?seed
 
 ## How each game coaches
 
-- **Blackjack**: the embedded basic-strategy chart for the chosen rules, including fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
-- **Three Card Poker**: the exact expected value of Play and Fold, computed over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
+- **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
+- **Three Card Poker**: the coach computes the exact expected value of Play and Fold over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
 - **Craps**: each bet you place is graded by its house edge. Pass, Don't Pass, Come, Don't Come and odds are optimal; everything else costs more. The hint tells you what to bet next, such as how much odds you can still take. The tests compute every bet's edge exactly through the game's own payout code.
-- **Texas Hold'em**: there is no single optimal strategy against unknown opponents, so the coach says what it uses. Preflop, a position-based chart over a ranking of all 169 starting hands. After the flop, your equity (by simulation against the hands each opponent likely holds, given their preflop action) compared with the pot odds. Close spots accept either choice.
+- **Texas Hold'em**: there is no single optimal strategy against unknown opponents, so the coach says what it uses. Preflop, it uses a position-based chart over a ranking of all 169 starting hands; after the flop, it compares your equity (by simulation against the hands each opponent likely holds, given their preflop action) with the pot odds. Close spots accept either choice.
 
 ## Layout
 
@@ -35,7 +35,7 @@ tests/
 blackjack/
   index.html                built game (generated, do not edit by hand)
   build.py                  embeds src/strategy.json into src/trainer.html
-  src/                      game source and basic strategy charts
+  src/                      game source and basic-strategy charts
   tests/                    payout tests, plus sim.js: self-test and 80,000 simulated rounds
 three-card-poker/
   index.html                the game
@@ -58,7 +58,7 @@ npx playwright install chromium   # once, for the browser tests
 npm test
 ```
 
-`npm run test:policy`, `npm run test:games` and `npm run test:browser` run one part each. Blackjack is built from `blackjack/src/`: after editing it run `python3 blackjack/build.py`; CI fails if `blackjack/index.html` is out of date.
+`npm run test:policy`, `npm run test:games` and `npm run test:browser` run one part each. Blackjack is built from `blackjack/src/`: after editing it, run `python3 blackjack/build.py`; CI fails if `blackjack/index.html` is out of date.
 
 ## Adding a game
 

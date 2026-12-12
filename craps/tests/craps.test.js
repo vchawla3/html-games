@@ -284,6 +284,7 @@ test('random play for 20,000 rolls conserves money and keeps the table valid', a
     for (const [k, v] of Object.entries(S.bets)) {
       assert.ok(Number.isInteger(v) && v > 0, `${k}=${v}`);
       C.defOf(k, 3);
+      if (/^d.*Odds/.test(k)) assert.equal(v % C.canPlace(k, S, S.settings).unit, 0, 'lay not in whole units ' + k + '=' + v);
       if (/Odds/.test(k)) assert.ok(k === 'passOdds' ? S.bets.pass : k === 'dpOdds' ? S.bets.dp : S.bets[k.replace('Odds', '')], 'orphan odds ' + k);
     }
     if (S.point === 0) assert.ok(!S.bets.passOdds && !S.bets.dpOdds);
@@ -307,4 +308,68 @@ test('table state survives a reload', () => {
   assert.deepEqual({ ...S.bets }, { pass: 500, passOdds: 2500 });
   assert.equal(S.storageOK, true);
   delete globalThis.localStorage;
+});
+
+test('lay odds go in multiples that pay exactly', () => {
+  const S = fresh('lay');
+  const unit = { 4: 200, 10: 200, 5: 300, 9: 300, 6: 600, 8: 600 };
+  for (const n of C.NUMS) {
+    const c = C.canPlace('dpOdds', { point: n, bets: { dp: 1000 } }, RULES);
+    assert.equal(c.unit, unit[n]);
+    assert.equal(c.max % c.unit, 0);
+    // $7 on the flat: the lay maximum is rounded down to a whole unit.
+    const odd = C.canPlace('dcOdds' + n, { point: 6, bets: { ['dc' + n]: 700 } }, RULES);
+    assert.equal(odd.max % odd.unit, 0);
+    assert.ok(odd.max <= C.layMax(700, '345', n));
+  }
+  S.chip = 500;
+  S.point = 6; S.bets = { dp: 1000 }; S.balance = 99000;
+  assert.ok(C.placeBet('dpOdds'));
+  assert.equal(S.bets.dpOdds, 600, 'a $5 chip lays one $6 unit against the 6');
+  assert.ok(C.placeBet('dpOdds'));
+  assert.equal(S.bets.dpOdds, 1200);
+  S.chip = 2500; assert.ok(C.placeBet('dpOdds'));
+  assert.equal(S.bets.dpOdds, 3600, '$25 more rounds down to $24 so the total is a multiple of $6');
+  S.chip = 10000; assert.ok(C.placeBet('dpOdds'));
+  assert.equal(S.bets.dpOdds, 6000);
+  assert.equal(C.placeBet('dpOdds'), false);
+  assert.match(S.banner.text, /maximum/);
+  // Too little balance for one unit.
+  S.bets = { dp: 1000 }; S.balance = 500; S.chip = 500; S.pending = [];
+  assert.equal(C.placeBet('dpOdds'), false);
+  assert.match(S.banner.text, /multiples of \$6 so it pays exactly/);
+  // Every payout on a lay is exact.
+  for (const n of C.NUMS) for (let amt = unit[n]; amt <= 6000; amt += unit[n])
+    assert.equal(amt * C.LAY_ODDS[n][0] % C.LAY_ODDS[n][1], 0);
+  // The hint advises a whole number of units.
+  const a = C.advise({ point: 5, bets: { dp: 1000 } }, RULES, 1000);
+  assert.equal(a.key, 'dpOdds'); assert.match(a.text, /\$9 more/);
+});
+
+test('undo takes a bet back completely, grade and mistake log included', () => {
+  const S = fresh('undo');
+  S.chip = 500;
+  assert.ok(C.placeBet('pass'));
+  const snap = JSON.stringify([S.session, S.lifetime]);
+  C.placeBet('any7');
+  assert.equal(S.session.graded, 2); assert.equal(S.log.length, 1); assert.equal(S.session.streak, 0);
+  C.undo();
+  assert.equal(S.bets.any7, undefined);
+  assert.equal(JSON.stringify([S.session, S.lifetime]), snap, 'stats are as before the bet');
+  assert.equal(S.log.length, 0, 'the mistake is gone from the log');
+  assert.equal(S.session.streak, 1);
+  // Placing it again grades it again.
+  C.placeBet('any7');
+  assert.equal(S.session.graded, 2); assert.equal(S.log.length, 1);
+  // A second chip is not graded; undoing it leaves the grade alone, undoing the first chip reverses it.
+  C.placeBet('any7'); assert.equal(S.session.graded, 2);
+  C.undo(); assert.equal(S.session.graded, 2); assert.equal(S.bets.any7, 500);
+  C.undo(); assert.equal(S.session.graded, 1); assert.equal(S.bets.any7, undefined);
+  // An undone hinted bet gives the hint back, so the next placement is still ungraded.
+  C.showHint(); assert.equal(S.hint.key, 'roll');
+  C.undo(); assert.equal(S.session.graded, 0);
+  C.showHint(); assert.equal(S.hint.key, 'pass');
+  C.placeBet('pass'); assert.equal(S.session.graded, 0);
+  C.undo(); assert.equal(S.hinted, true);
+  C.placeBet('pass'); assert.equal(S.session.graded, 0, 'still hinted');
 });

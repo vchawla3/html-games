@@ -342,3 +342,58 @@ test('stack is saved at the start of a hand in progress', async () => {
   assert.equal(S.stack, 15000);
   delete globalThis.localStorage;
 });
+
+test('a blinds change made mid-hand waits for the next hand, then reloads opponents', () => {
+  // Review: bb() used to read the setting live, so the rest of the hand switched to the new blinds.
+  table(2, 'blinds');
+  H.startHand(); S.phase = 'player';
+  const bots = S.players.slice(1).map(p => p.stack + p.total);
+  H.setSetting('blinds', '5/10');
+  assert.equal(H.legal(S.toAct).minTo, 400, 'min raise still uses the $2 big blind');
+  assert.deepEqual(H.raiseOptions(S.toAct).map(o => o.to).slice(0, 2), [400, 600]);
+  assert.deepEqual(S.players.slice(1).map(p => p.stack + p.total), bots, 'no reload mid-hand');
+  S.phase = 'done';
+  H.startHand();
+  const { bbSeat } = H.blindSeats();
+  assert.equal(S.players[bbSeat].streetBet, 1000, 'the next hand posts the new big blind');
+  assert.equal(S.minRaise, 1000);
+  for (const p of S.players.slice(1)) assert.equal(p.stack + p.total, 100000, `${p.name} reloads to 100 big blinds`);
+  // Between hands the change is immediate.
+  S.phase = 'done';
+  H.setSetting('blinds', '1/2');
+  assert.ok(S.players.slice(1).every(p => p.stack === 20000));
+});
+
+test('a short all-in preflop counts as a raise for the coach', () => {
+  // Review: an incomplete all-in raise did not bump pfRaises, so the coach used unopened-pot ranges.
+  table(2, 'short');
+  H.startHand();                                  // seat 0 acts first
+  S.players[0].stack = 300;
+  H.applyAction(0, 'raise', 300);
+  assert.equal(S.pfRaises, 0, 'not a full raise');
+  S.toAct = H.nextToAct(0);
+  const v = H.viewFor(S.toAct, 200);
+  assert.equal(v.raises, 1);
+  assert.equal(v.limpers, 0);
+  S.players[S.toAct].cards = cs('7s 2d');
+  assert.match(H.advise({ ...v, cards: cs('7s 2d') }).reason, /Facing a raise/);
+  assert.equal(S.players[0].pf, 'raise');
+});
+
+test('results stats: big blinds won use the blinds of each hand, pots won exclude returned bets', async () => {
+  table(1, 'stats-bb');
+  let bbNet = 0, won = 0;
+  for (const [blinds, size] of [['1/2', 200], ['5/10', 1000]]) {
+    H.setSetting('blinds', blinds);
+    for (let h = 0; h < 40; h++) {
+      if (S.players[0].stack < size) H.rebuy();
+      await H.newHand();
+      while (S.phase === 'player') await H.act(H.adviceFor(0).action, (H.raiseOptions(0)[1] || H.raiseOptions(0)[0] || {}).to);
+      bbNet += S.result.net / size;
+      if (S.result.won[0] > S.players[0].total) won++;
+    }
+  }
+  assert.ok(Math.abs(S.session.bbNet - bbNet) < 1e-9);
+  assert.equal(S.session.won, won);
+  assert.ok(won > 0 && won < 80);
+});
