@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a3d29">
+<title>Baccarat Trainer</title>
+<style>
+:root{--felt:#0f5a3c;--felt2:#093523;--ink:#f4f0e3;--dim:rgba(244,240,227,.62);--gold:#e6bd55;--ok:#2fa862;--bad:#cf4a37;--btn:rgba(0,0,0,.34);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none;touch-action:manipulation;background:#06281a}
+body{font:16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;overflow:hidden;
+  padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);
+  background:radial-gradient(120% 60% at 50% 32%,#19784f 0%,var(--felt) 48%,var(--felt2) 100%)}
+#status{display:flex;align-items:center;gap:10px;flex:none}
+.stat{display:flex;flex-direction:column;min-width:0}
+.stat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.stat b{font:700 19px/1.1 Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rules{flex:1;min-width:0;text-align:center;font-size:11px;letter-spacing:.04em;color:var(--gold);border:1px solid rgba(230,189,85,.4);border-radius:99px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:48px;height:48px;border-radius:12px;background:var(--btn);display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+#nosave{flex:none;text-align:center;font-size:12px;color:#ffd9a8;background:rgba(0,0,0,.3);border-radius:8px;padding:3px}
+#table{flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.hands{display:flex;gap:16px;justify-content:center;width:100%;--cw:min(60px,calc((min(100vw,520px) - 64px) / 6));--ch:calc(var(--cw) * 1.42);--fs:calc(var(--cw) * .33)}
+.hand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;border-radius:14px}
+.hand.win{box-shadow:0 0 0 2.5px var(--gold);background:rgba(230,189,85,.08)}
+.zlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cards{display:flex;gap:4px;height:var(--ch)}
+.card{width:var(--cw);height:var(--ch);flex:none;border-radius:calc(var(--cw)*.12);background:#fbf8ee;color:#16181a;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);font-family:Georgia,"Times New Roman",serif}
+.card.red{color:#b9261c}
+.card b{position:absolute;left:8%;top:3%;font-size:var(--fs);line-height:1.05;letter-spacing:-.04em}
+.card i{position:absolute;left:9%;top:calc(var(--fs)*1.02 + 3%);font-style:normal;font-size:calc(var(--fs)*.8);line-height:1}
+.card em{position:absolute;right:8%;bottom:4%;font-style:normal;font-size:calc(var(--fs)*1.7);line-height:1}
+.card.slot{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.card.in{animation:in .16s ease-out}
+@keyframes in{from{transform:translateY(-18px) scale(.94);opacity:0}}
+.total{font:700 20px/1 Georgia,serif;min-width:40px;height:40px;border-radius:99px;background:rgba(0,0,0,.36);display:grid;place-items:center;padding:0 8px}
+.total:empty{visibility:hidden}
+#result{font-size:14px;font-weight:600;min-height:18px;text-align:center}
+#spots{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.spot{grid-column:span 2;border-radius:14px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px var(--line);padding:5px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px;min-width:0}
+.spot.main{grid-column:span 3;min-height:64px}
+.spot span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.spot span i{font-style:normal;text-transform:none;letter-spacing:0;color:var(--gold)}
+.spot b{font:700 16px Georgia,serif}
+.spot small{font-size:12px;font-weight:700}
+.spot.on{box-shadow:inset 0 0 0 2.5px var(--gold)}
+.spot.ring{box-shadow:0 0 0 3px var(--gold),0 0 14px 2px rgba(230,189,85,.7)}
+.spot:disabled{cursor:default}
+.w{color:#8ff0b4}.l{color:#ffab9e}.p{color:var(--gold)}
+#banner{flex:none;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 10px;font-size:14.5px;line-height:1.2;font-weight:600;color:var(--dim);background:rgba(0,0,0,.18)}
+#banner.ok{background:var(--ok);color:#fff}
+#banner.bad{background:var(--bad);color:#fff}
+#hintrow{flex:none;height:48px;display:flex;gap:8px;align-items:stretch}
+#hintrow.off{visibility:hidden}
+#bHint{flex:none;width:112px;border-radius:12px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
+#bHint:disabled{opacity:.35}
+#hinttxt{flex:1;min-width:0;display:flex;align-items:center;font-size:12.5px;line-height:1.2;color:var(--ink);overflow:hidden}
+#bar{flex:none;height:120px;display:grid;grid-template-rows:56px 56px;gap:8px}
+.row{display:flex;gap:8px;min-width:0}
+.btn{flex:1 1 0;min-width:0;border-radius:14px;background:var(--btn);font-weight:700;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.btn.pri{background:#f4f0e3;color:#14301f}
+.btn.gold{background:var(--gold);color:#2a2005}
+.btn.tall{grid-row:1/3}
+.btn:disabled,.chip:disabled{opacity:.3}
+.btn:active:not(:disabled),.chip:active:not(:disabled){transform:scale(.97)}
+.btn.ring{box-shadow:0 0 0 3px var(--gold),0 0 14px 2px rgba(230,189,85,.7)}
+.chip{flex:1 1 0;min-width:0;border-radius:99px;background:#14301f;border:3px dashed rgba(244,240,227,.75);font:700 15px Georgia,serif}
+.note{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--ink);background:rgba(0,0,0,.2);border-radius:14px;padding:0 10px}
+#sheet,#dlg{position:fixed;inset:0;z-index:10}
+#sheet{background:#0b2f20;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+.shead{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto 6px}
+.shead h2{margin:0;font:700 22px Georgia,serif}
+.sbody{max-width:520px;margin:0 auto}
+.set{padding:10px 0;border-top:1px solid var(--line)}
+.set h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.04em}
+.set p{margin:0 0 8px;font-size:14px;line-height:1.4}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:52px;height:48px;border-radius:10px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:600;white-space:nowrap;padding:0 4px}
+.seg button.on{background:var(--gold);color:#2a2005;box-shadow:none}
+.sub{font-size:13px;color:var(--dim);margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin:0}
+.kv dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--dim)}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{padding:7px 0;border-top:1px solid var(--line)}
+.log small{color:var(--dim);display:block}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th,table.t td{padding:5px 4px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--dim);font-weight:600;border-top:0}
+table.chart{width:100%;border-collapse:collapse;font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums}
+table.chart th,table.chart td{padding:4px 2px;border-top:1px solid var(--line)}
+table.chart th{color:var(--dim);font-weight:600}
+table.chart td.d{color:#8ff0b4;font-weight:700}
+table.chart td.s{color:var(--dim)}
+.pass{color:#8ff0b4;font-weight:700}.fail{color:#ffab9e;font-weight:700}
+.verdict{font:700 18px Georgia,serif;padding:10px 12px;border-radius:10px;margin:8px 0}
+.verdict.pass{background:rgba(47,168,98,.25)}.verdict.fail{background:rgba(207,74,55,.3)}
+#dlg{background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:20}
+#dlg .box{background:#123a28;border-radius:16px;padding:18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#dlg p{margin:0 0 14px;font-size:16px;line-height:1.35}
+#dlg .row{height:48px}
+@media (max-height:640px){.hands{--cw:min(46px,calc((min(100vw,520px) - 64px) / 6))}.total{height:32px;min-width:32px;font-size:17px}#bar{height:104px;grid-template-rows:48px 48px}.spot,.spot.main{min-height:48px;padding:3px 4px}.hand{gap:4px;padding:4px 0}}
+@media (prefers-reduced-motion:reduce){.card.in{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="status">
+    <div class="stat"><span>Balance</span><b id="bal"></b></div>
+    <div class="stat"><span>Bet</span><b id="betv"></b></div>
+    <div id="rules"></div>
+    <button class="icon" id="bStats" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="icon" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  </header>
+  <div id="nosave" hidden>Progress won't be saved</div>
+  <section id="table"></section>
+  <section id="spots"></section>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
+  <div id="bar"></div>
+</div>
+<div id="sheet" hidden></div>
+<div id="dlg" hidden></div>
+
+<script>
+'use strict';
+
+/* ================= cards + rng ================= */
+// A card is an integer 0..51: rank = c >> 2 (0 = ace ... 12 = king), suit = c & 3. A shoe holds `decks` copies of each.
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'];
+const rankOf = c => c >> 2, suitOf = c => c & 3;
+const cardName = c => RANKS[rankOf(c)] + SUITS[suitOf(c)];
+const valueOf = c => rankOf(c) < 9 ? rankOf(c) + 1 : 0;           // ace 1, 2-9 face value, tens and faces 0
+const total = cards => cards.reduce((a, c) => a + valueOf(c), 0) % 10;
+const isPair = cards => cards.length >= 2 && rankOf(cards[0]) === rankOf(cards[1]);
+
+const Rng = (() => {
+  let rnd = null;
+  function seed(str) {
+    let a = 2166136261;
+    for (const ch of String(str)) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
+    a >>>= 0;
+    rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function below(n) {
+    if (rnd) return Math.floor(rnd() * n);
+    const c = globalThis.crypto;
+    if (c && c.getRandomValues) {
+      const buf = new Uint32Array(1), lim = 4294967296 - (4294967296 % n);
+      do c.getRandomValues(buf); while (buf[0] >= lim);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  return { seed, below, shuffle, unseed() { rnd = null; } };
+})();
+
+// A freshly shuffled shoe for every round, like a continuous shuffling machine, so the quoted edges are exact every hand.
+const newShoe = decks => Rng.shuffle(Array.from({ length: 52 * decks }, (_, i) => i % 52));
+
+/* ================= drawing rules (pure) ================= */
+// Banker's third card, when the Player drew: BANKER_DRAWS[bankerTotal] lists the Player third-card values Banker draws on.
+const BANKER_DRAWS = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  [0, 1, 2, 3, 4, 5, 6, 7, 9], [2, 3, 4, 5, 6, 7], [4, 5, 6, 7], [6, 7], []
+];
+const BANKER_SHORT = ['Banker draws on 0–2', 'Banker draws on 0–2', 'Banker draws on 0–2', 'Banker 3 draws unless Player’s third card is 8',
+  'Banker 4 draws on Player’s 2–7', 'Banker 5 draws on Player’s 4–7', 'Banker 6 draws on Player’s 6–7', 'Banker stands on 7'];
+const isNatural = (pt, bt) => pt >= 8 || bt >= 8;
+const playerDraws = (pt, bt) => !isNatural(pt, bt) && pt <= 5;
+// p3 is the value of the Player's third card, or null when the Player stood.
+const bankerDraws = (bt, p3) => p3 === null ? bt <= 5 : BANKER_DRAWS[bt].includes(p3);
+
+function naturalText(pt, bt) {
+  const who = pt >= 8 && bt >= 8 ? `Both have a natural (${pt} and ${bt})` : pt >= 8 ? `Player has a natural ${pt}` : `Banker has a natural ${bt}`;
+  return `${who}: nobody draws`;
+}
+// What the dealer must do with the Player hand, and why. pt, bt: two-card totals.
+function playerRule(pt, bt) {
+  if (isNatural(pt, bt)) return { action: 'stand', short: 'a natural: nobody draws', reason: naturalText(pt, bt) + ' and the higher total wins.' };
+  if (pt <= 5) return { action: 'draw', short: 'Player draws on 0–5', reason: `Player has ${pt}. Player draws a third card on 0 to 5 and stands on 6 or 7.` };
+  return { action: 'stand', short: 'Player stands on 6–7', reason: `Player has ${pt}. Player stands on 6 or 7 and draws on 0 to 5.` };
+}
+// What the dealer must do with the Banker hand (never called after a natural).
+function bankerRule(bt, p3) {
+  if (p3 === null) {
+    const draw = bt <= 5;
+    return { action: draw ? 'draw' : 'stand', short: `Player stood, so Banker ${draw ? 'draws on 0–5' : 'stands on 6–7'}`,
+      reason: `Player stood, so Banker plays like the Player: draws on 0 to 5, stands on 6 or 7. Banker has ${bt}.` };
+  }
+  const draw = bankerDraws(bt, p3);
+  return { action: draw ? 'draw' : 'stand', short: BANKER_SHORT[bt],
+    reason: `Banker has ${bt}; Player’s third card counts ${p3}. ${BANKER_SHORT[bt]}${bt >= 3 && bt <= 6 ? ', otherwise stands' : ''}.` };
+}
+
+// Deal a whole hand from an ordered list of cards (Player, Banker, Player, Banker, then third cards as the rules require).
+function playOut(cards) {
+  let i = 0;
+  const player = [cards[i++]], banker = [cards[i++]];
+  player.push(cards[i++]); banker.push(cards[i++]);
+  const pt = total(player), bt = total(banker);
+  if (!isNatural(pt, bt)) {
+    let p3 = null;
+    if (playerDraws(pt, bt)) { player.push(cards[i++]); p3 = valueOf(player[2]); }
+    if (bankerDraws(bt, p3)) banker.push(cards[i++]);
+  }
+  return { player, banker, used: i };
+}
+
+/* ================= exact odds + payouts (pure) ================= */
+// Probability of each result for a full shoe of `decks` decks, by enumerating every sequence of card values dealt
+// without replacement. banker6 is the chance Banker wins with a total of 6 (it pays half without commission).
+const ODDS = {};
+function exactOdds(decks) {
+  if (ODDS[decks]) return ODDS[decks];
+  const cnt = Array(10).fill(4 * decks); cnt[0] = 16 * decks;
+  let left = 52 * decks;
+  const o = { player: 0, banker: 0, banker6: 0, tie: 0 };
+  const take = v => { const p = cnt[v] / left; cnt[v]--; left--; return p; };
+  const put = v => { cnt[v]++; left++; };
+  const record = (pt, bt, w) => { if (pt > bt) o.player += w; else if (bt > pt) { o.banker += w; if (bt === 6) o.banker6 += w; } else o.tie += w; };
+  const bankerTurn = (pt, bt, p3, w) => {
+    if (!bankerDraws(bt, p3)) return record(pt, bt, w);
+    for (let b3 = 0; b3 < 10; b3++) { if (!cnt[b3]) continue; const q = take(b3); record(pt, (bt + b3) % 10, w * q); put(b3); }
+  };
+  for (let p1 = 0; p1 < 10; p1++) { const w1 = take(p1);
+    for (let b1 = 0; b1 < 10; b1++) { if (!cnt[b1]) continue; const w2 = w1 * take(b1);
+      for (let p2 = 0; p2 < 10; p2++) { if (!cnt[p2]) continue; const w3 = w2 * take(p2);
+        for (let b2 = 0; b2 < 10; b2++) { if (!cnt[b2]) continue; const w = w3 * take(b2);
+          const pt = (p1 + p2) % 10, bt = (b1 + b2) % 10;
+          if (isNatural(pt, bt)) record(pt, bt, w);
+          else if (playerDraws(pt, bt)) {
+            for (let p3 = 0; p3 < 10; p3++) { if (!cnt[p3]) continue; const q = take(p3); bankerTurn((pt + p3) % 10, bt, p3, w * q); put(p3); }
+          } else bankerTurn(pt, bt, null, w);
+          put(b2); }
+        put(p2); }
+      put(b1); }
+    put(p1); }
+  return (ODDS[decks] = o);
+}
+
+const PAIR_PAY = 11;
+const pairChance = decks => (4 * decks - 1) / (52 * decks - 1);
+// House edge of every bet, as a fraction of the amount bet (ties count as a push for Player and Banker).
+function edges(rules) {
+  const o = exactOdds(rules.decks), pair = 1 - (PAIR_PAY + 1) * pairChance(rules.decks);
+  const banker = rules.banker === 'nocomm' ? o.player + o.banker6 / 2 - o.banker : o.player - 0.95 * o.banker;
+  return { player: o.banker - o.player, banker, tie: (1 - o.tie) - rules.tie * o.tie, ppair: pair, bpair: pair };
+}
+
+const SPOTS = ['ppair', 'tie', 'bpair', 'player', 'banker'];
+const MAIN = ['player', 'banker', 'tie'];
+const SPOT_NAME = { player: 'Player', banker: 'Banker', tie: 'Tie', ppair: 'Player Pair', bpair: 'Banker Pair' };
+const emptyBets = () => ({ player: 0, banker: 0, tie: 0, ppair: 0, bpair: 0 });
+const betTotal = b => SPOTS.reduce((a, k) => a + (b[k] || 0), 0);
+const pct = x => (100 * x).toFixed(2) + '%';
+const bestMain = rules => { const e = edges(rules); return e.banker <= e.player ? 'banker' : 'player'; };
+
+// Banker's win, in cents: 5% commission, or (no-commission tables) half on a winning 6. Rounded down like a casino.
+const bankerWin = (bet, bt, rules) => rules.banker === 'nocomm' ? (bt === 6 ? Math.floor(bet / 2) : bet) : Math.floor(bet * 19 / 20);
+
+// Money returned to the player (stakes included) for a finished hand. All amounts are integer cents.
+function settleRound(player, banker, bets, rules) {
+  const pt = total(player), bt = total(banker);
+  const winner = pt > bt ? 'player' : bt > pt ? 'banker' : 'tie';
+  const b = { ...emptyBets(), ...bets }, pays = emptyBets();
+  pays.player = winner === 'player' ? 2 * b.player : winner === 'tie' ? b.player : 0;
+  pays.banker = winner === 'banker' ? b.banker + bankerWin(b.banker, bt, rules) : winner === 'tie' ? b.banker : 0;
+  pays.tie = winner === 'tie' ? b.tie * (1 + rules.tie) : 0;
+  pays.ppair = isPair(player) ? b.ppair * (1 + PAIR_PAY) : 0;
+  pays.bpair = isPair(banker) ? b.bpair * (1 + PAIR_PAY) : 0;
+  const returned = betTotal(pays), staked = betTotal(b);
+  return { pt, bt, winner, pays, bets: b, returned, staked, net: returned - staked };
+}
+
+/* ================= coach (pure) ================= */
+// The best bet for these rules, and why.
+function betAdvice(rules) {
+  const e = edges(rules), best = bestMain(rules), other = best === 'banker' ? 'player' : 'banker';
+  const why = `${SPOT_NAME[other]} ${pct(e[other])}` + (other === 'banker' && rules.banker === 'nocomm' ? ' (a winning 6 pays half)' : '');
+  return { spot: best, edge: e[best], edges: e,
+    reason: `Bet ${SPOT_NAME[best]} alone: ${pct(e[best])} house edge, the lowest. ${why}, Tie ${pct(e.tie)}, pairs ${pct(e.ppair)}.` };
+}
+// Grade a set of bets: optimal only when the whole wager is on the lowest-edge bet.
+function gradeBets(bets, rules) {
+  const a = betAdvice(rules), e = a.edges;
+  const bad = SPOTS.filter(k => bets[k] > 0 && k !== a.spot);
+  const ok = bad.length === 0 && bets[a.spot] > 0;
+  const placed = SPOTS.filter(k => bets[k] > 0);
+  const cost = placed.reduce((s, k) => s + bets[k] * e[k], 0);
+  let explain;
+  if (ok) explain = a.reason;
+  else {
+    explain = 'Edges: ' + bad.map(k => `${SPOT_NAME[k]} ${pct(e[k])}`).join(', ') + `. ${SPOT_NAME[a.spot]} at ${pct(a.edge)} is the lowest on the table.`;
+    if (bets.player > 0 && bets.banker > 0) explain += ' Betting both sides cancels out but still pays the edge.';
+  }
+  return { ok, best: a.spot, bad, placed, cost, explain,
+    text: ok ? `${SPOT_NAME[a.spot]}, ${pct(a.edge)} house edge` : `you bet ${bad.map(k => SPOT_NAME[k]).join(' and ')}. Best: ${SPOT_NAME[a.spot]} alone (${pct(a.edge)})` };
+}
+
+/* ================= state + store ================= */
+const CATS = ['bet', 'pdraw', 'bdraw'];
+const CAT_LABEL = { bet: 'Bet choice', pdraw: 'Player third card', bdraw: 'Banker third card' };
+const CALL_LABEL = { draw: 'Draw', stand: 'Stand' };
+const CALL_PAST = { draw: 'drew', stand: 'stood' };
+const DEFAULTS = { min: 1000, start: 100000, decks: 8, banker: 'commission', tie: 8, callDraws: true, showOptimal: true, pauseMistakes: false, vibrate: true, speed: 'normal' };
+const SPEED = { slow: 500, normal: 280, fast: 110 };
+const MAX_MULT = 50, LOG_MAX = 50, KEY = 'baccarat-trainer-v1';
+
+function newStats() {
+  const cats = {};
+  for (const c of CATS) cats[c] = { n: 0, ok: 0 };
+  return { graded: 0, optimal: 0, streak: 0, best: 0, hints: 0, rounds: 0, net: 0, rebuys: 0, wagered: 0, cost: 0, cats };
+}
+
+const S = {
+  settings: { ...DEFAULTS },
+  balance: DEFAULTS.start, bets: emptyBets(), last: emptyBets(), spot: null,
+  phase: 'bet', busy: false, waiting: false, gotIt: null,
+  player: [], banker: [], shoe: [], pDone: false, bDone: false, rules: null,
+  result: null, seen: new Set(), pendingMin: false, pendingReset: false,
+  banner: null, hint: null, hinted: false, explain: '',
+  session: newStats(), lifetime: newStats(), log: [], storageOK: true
+};
+const rulesOf = s => ({ decks: s.decks, banker: s.banker, tie: s.tie });
+
+const Store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.v === 1) {
+          Object.assign(S.settings, d.settings || {});
+          if (Number.isFinite(d.balance)) S.balance = d.balance;
+          if (d.lifetime) { const st = newStats(); Object.assign(st, d.lifetime, { cats: Object.assign(st.cats, d.lifetime.cats || {}) }); S.lifetime = st; }
+          if (Array.isArray(d.log)) S.log = d.log.slice(0, LOG_MAX);
+        }
+      }
+      localStorage.setItem(KEY + ':probe', '1'); localStorage.removeItem(KEY + ':probe');
+      S.storageOK = true;
+    } catch (e) { S.storageOK = false; }
+  },
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, settings: S.settings, balance: S.balance, lifetime: S.lifetime, log: S.log })); S.storageOK = true; }
+    catch (e) { S.storageOK = false; }
+  }
+};
+
+/* ================= game ================= */
+let render = () => {};
+let sleep = ms => new Promise(r => setTimeout(r, ms));
+const beat = (f = 1) => sleep(SPEED[S.settings.speed] * f);
+const maxBet = () => S.settings.min * MAX_MULT;
+const hasMain = b => MAIN.some(k => b[k] > 0);
+const betValid = () => hasMain(S.bets) && betTotal(S.bets) <= S.balance &&
+  SPOTS.every(k => S.bets[k] === 0 || (S.bets[k] >= S.settings.min && S.bets[k] <= maxBet()));
+
+function selectSpot(spot) { if (S.phase === 'bet' && !S.busy && SPOTS.includes(spot)) { S.spot = spot; render(); } }
+const canAdd = amt => !!S.spot && S.bets[S.spot] + amt <= maxBet() && betTotal(S.bets) + amt <= S.balance;
+function addChip(amt) {
+  if (S.phase !== 'bet' || S.busy) return;
+  if (canAdd(amt)) { S.bets[S.spot] += amt; S.result = null; }
+  render();
+}
+function clearBet() { if (S.phase === 'bet' && !S.busy) { S.bets = emptyBets(); S.result = null; render(); } }
+const canRebet = () => betTotal(S.last) > 0 && betTotal(S.last) <= S.balance && SPOTS.some(k => S.bets[k] !== S.last[k]);
+function rebet() {
+  if (S.phase !== 'bet' || S.busy || !canRebet()) return;
+  S.bets = { ...S.last }; S.result = null;
+  render();
+}
+function rebuy() {
+  if (S.phase !== 'bet' || S.busy || S.balance >= S.settings.min) return;
+  S.balance = S.settings.start; S.session.rebuys++; S.lifetime.rebuys++;
+  Store.save(); render();
+}
+
+async function deal() {
+  if (S.phase !== 'bet' || S.busy || !betValid()) return;
+  S.busy = true;
+  S.banner = null; S.hint = null; S.explain = ''; S.result = null; S.seen = new Set();
+  S.rules = rulesOf(S.settings);
+  const g = gradeBets(S.bets, S.rules);
+  const wrong = grade('bet', g.ok, { label: 'Bet ' + g.placed.map(k => `${SPOT_NAME[k]} ${money(S.bets[k])}`).join(', '),
+    you: g.placed.map(k => SPOT_NAME[k]).join(' + '), opt: SPOT_NAME[g.best] + ' alone', text: g.text, explain: g.explain });
+  const staked = betTotal(S.bets);
+  for (const st of [S.session, S.lifetime]) { st.wagered += staked; st.cost += g.cost; }
+  S.balance -= staked; S.last = { ...S.bets };
+  S.player = []; S.banker = []; S.pDone = false; S.bDone = false;
+  S.shoe = newShoe(S.rules.decks);
+  S.phase = 'dealing'; render();
+  await gotItPause(wrong);
+  for (let i = 0; i < 2; i++) { await beat(); S.player.push(S.shoe.pop()); render(); await beat(0.7); S.banker.push(S.shoe.pop()); render(); }
+  await run();
+}
+
+// The rule that applies to the next decision ('player' or 'banker') in the hand on the table.
+function ruleFor(stage) {
+  const pt = total(S.player.slice(0, 2)), bt = total(S.banker.slice(0, 2));
+  if (stage === 'player') return playerRule(pt, bt);
+  return bankerRule(bt, S.player.length === 3 ? valueOf(S.player[2]) : null);
+}
+function nextStage() {
+  if (!S.pDone) return 'player';
+  if (!S.bDone && !isNatural(total(S.player.slice(0, 2)), total(S.banker.slice(0, 2)))) return 'banker';
+  return null;
+}
+// Play the hand forward until the player has a draw to call, or it is over.
+async function run() {
+  for (let stage; (stage = nextStage());) {
+    if (S.settings.callDraws) { S.phase = stage === 'player' ? 'pcall' : 'bcall'; S.busy = false; render(); return; }
+    await apply(stage);
+  }
+  await beat(0.8);
+  settle();
+}
+async function apply(stage) {
+  const draw = ruleFor(stage).action === 'draw';
+  if (stage === 'player') S.pDone = true; else S.bDone = true;
+  if (draw) { await beat(); (stage === 'player' ? S.player : S.banker).push(S.shoe.pop()); render(); }
+}
+// The player calls whether the hand in question draws a third card. The dealer then follows the rules either way.
+async function call(action) {
+  if ((S.phase !== 'pcall' && S.phase !== 'bcall') || S.busy || !(action in CALL_LABEL)) return;
+  S.busy = true;
+  const stage = S.phase === 'pcall' ? 'player' : 'banker', r = ruleFor(stage), ok = action === r.action;
+  const who = stage === 'player' ? 'Player' : 'Banker';
+  const wrong = grade(stage === 'player' ? 'pdraw' : 'bdraw', ok, { label: callLabel(stage), you: CALL_LABEL[action], opt: CALL_LABEL[r.action],
+    text: ok ? `${who} ${r.action}s · ${r.short}` : `you said ${CALL_LABEL[action].toLowerCase()}. ${who} ${r.action}s: ${r.short}`, explain: r.reason });
+  S.hint = null; S.phase = 'dealing'; render();
+  await gotItPause(wrong);
+  await apply(stage);
+  await run();
+}
+function callLabel(stage) {
+  const pt = total(S.player.slice(0, 2)), bt = total(S.banker.slice(0, 2));
+  if (stage === 'player') return `Player ${pt}, Banker ${bt} (${S.player.map(cardName).join(' ')} vs ${S.banker.map(cardName).join(' ')})`;
+  return S.player.length === 3 ? `Banker ${bt}, Player's third card ${cardName(S.player[2])} (counts ${valueOf(S.player[2])})` : `Banker ${bt}, Player stood on ${pt}`;
+}
+
+function clearBets() { S.bets = emptyBets(); S.last = emptyBets(); }
+function resetBankroll() { S.balance = S.settings.start; S.bets = emptyBets(); }
+
+function settle() {
+  const r = settleRound(S.player, S.banker, S.bets, S.rules);
+  S.balance += r.returned; S.result = r;
+  for (const st of [S.session, S.lifetime]) { st.rounds++; st.net += r.net; }
+  if (S.pendingMin) { clearBets(); S.pendingMin = false; }
+  if (S.pendingReset) { resetBankroll(); S.pendingReset = false; }
+  if (betTotal(S.bets) > S.balance) S.bets = emptyBets();
+  S.phase = 'bet'; S.busy = false;
+  Store.save(); render();
+}
+
+/* ================= grading + hints ================= */
+function grade(cat, ok, d) {
+  const hinted = S.hinted;
+  if (!hinted) for (const st of [S.session, S.lifetime]) {
+    st.graded++; st.cats[cat].n++;
+    if (ok) { st.optimal++; st.cats[cat].ok++; st.streak++; if (st.streak > st.best) st.best = st.streak; }
+    else st.streak = 0;
+  }
+  const tail = d.text + (hinted ? ' (hinted)' : '');
+  S.banner = ok ? { kind: 'ok', text: 'Optimal: ' + tail } : { kind: 'bad', text: 'Not optimal: ' + tail };
+  S.explain = d.explain;
+  if (!ok) {
+    if (!hinted) { S.log.unshift({ label: d.label, you: d.you, opt: d.opt, t: Date.now() }); S.log.length = Math.min(S.log.length, LOG_MAX); }
+    if (S.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) {} }
+  }
+  S.hinted = false;
+  return !ok;
+}
+
+const hintAvailable = () => S.settings.showOptimal && !S.busy && (S.phase === 'bet' || S.phase === 'pcall' || S.phase === 'bcall');
+function showHint() {
+  if (!hintAvailable()) return;
+  if (S.phase === 'bet') { const a = betAdvice(rulesOf(S.settings)); S.hint = { spot: a.spot, reason: a.reason }; }
+  else { const r = ruleFor(S.phase === 'pcall' ? 'player' : 'banker'); S.hint = { action: r.action, reason: r.reason }; }
+  if (!S.hinted) { S.hinted = true; S.session.hints++; S.lifetime.hints++; }
+  render();
+}
+
+async function gotItPause(wrong) {
+  if (!wrong || !S.settings.pauseMistakes) return;
+  S.waiting = true; render();
+  await new Promise(r => { S.gotIt = r; });
+  S.waiting = false; S.gotIt = null;
+}
+function gotIt() { if (S.gotIt) S.gotIt(); }
+
+/* ================= self-test (?test) ================= */
+function selfTest() {
+  const R = { A: 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, J: 10, Q: 11, K: 12 };
+  const SU = { s: 0, h: 1, d: 2, c: 3 };
+  const mk = s => s.split(' ').map(t => R[t.slice(0, -1)] * 4 + SU[t.slice(-1)]);
+  const rows = [];
+  const add = (hand, note, want, got) => rows.push({ n: rows.length + 1, hand, note, want: String(want), got: String(got), ok: String(got) === String(want) });
+  const draws = [
+    ['P 5 v B 3', () => playerRule(5, 3).action, 'draw', 'Player draws on 5'], ['P 6 v B 3', () => playerRule(6, 3).action, 'stand', 'Player stands on 6'],
+    ['P 4 v B 8', () => playerRule(4, 8).action, 'stand', 'Banker natural'], ['B 3, P3 = 8', () => bankerRule(3, 8).action, 'stand', 'Banker 3 vs 8'],
+    ['B 3, P3 = 9', () => bankerRule(3, 9).action, 'draw', 'Banker 3 vs 9'], ['B 4, P3 = 1', () => bankerRule(4, 1).action, 'stand', 'Banker 4 vs ace'],
+    ['B 5, P3 = 4', () => bankerRule(5, 4).action, 'draw', 'Banker 5 vs 4'], ['B 6, P3 = 6', () => bankerRule(6, 6).action, 'draw', 'Banker 6 vs 6'],
+    ['B 6, P stood', () => bankerRule(6, null).action, 'stand', 'Banker 6, Player stood'], ['B 5, P stood', () => bankerRule(5, null).action, 'draw', 'Banker 5, Player stood']
+  ];
+  for (const [hand, f, want, note] of draws) { let got; try { got = f(); } catch (e) { got = 'error: ' + e.message; } add(hand, note, want, got); }
+  const deal = (s, bets) => { const h = playOut(mk(s)); return settleRound(h.player, h.banker, bets, { decks: 8, banker: 'commission', tie: 8 }); };
+  add('Ks 9h | 4d 3c', 'Natural 9 beats 7', 'player', deal('Ks 4d 9h 3c', {}).winner);
+  add('As 4h 2c | 3d Qc 5s', 'Both draw: 7 v 8', 'banker', deal('As 3d 4h Qc 2c 5s', {}).winner);
+  add('Banker 7 wins $10', 'Commission 5%', 950, deal('2s 3d 3h 4c 10c', { banker: 1000 }).net);
+  add('7s 7h | 2d 5c', 'Player Pair 11:1', 11000, deal('7s 2d 7h 5c', { ppair: 1000 }).net);
+  const e8 = edges({ decks: 8, banker: 'commission', tie: 8 });
+  add('8 decks', 'Banker edge', '1.06%', pct(e8.banker)); add('8 decks', 'Player edge', '1.24%', pct(e8.player));
+  add('8 decks', 'Tie 8:1 edge', '14.36%', pct(e8.tie)); add('8 decks', 'Pair 11:1 edge', '10.36%', pct(e8.ppair));
+  add('8 decks', 'No-commission Banker', '1.46%', pct(edges({ decks: 8, banker: 'nocomm', tie: 8 }).banker));
+  const o = exactOdds(8);
+  add('8 decks', 'Probabilities sum to 1', '1.000000', (o.player + o.banker + o.tie).toFixed(6));
+  return { rows, pass: rows.every(r => r.ok) };
+}
+
+/* ================= ui ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function money(c, signed) {
+  const neg = c < 0; c = Math.abs(Math.round(c));
+  const r = c % 100;
+  return (neg ? '-' : signed ? '+' : '') + '$' + Math.floor(c / 100).toLocaleString('en-US') + (r ? '.' + String(r).padStart(2, '0') : '');
+}
+function cardHTML(c, key) {
+  const cls = S.seen.has(key) ? '' : ' in'; S.seen.add(key);
+  const s = suitOf(c);
+  return `<div class="card${s === 1 || s === 2 ? ' red' : ''}${cls}"><b>${RANKS[rankOf(c)]}</b><i>${SUITS[s]}</i><em>${SUITS[s]}</em></div>`;
+}
+function handHTML(cards, who, label, win) {
+  const slots = [];
+  for (let i = 0; i < 3; i++) slots.push(i < cards.length ? cardHTML(cards[i], who + i) : '<div class="card slot"></div>');
+  return `<div class="hand${win ? ' win' : ''}"><div class="zlabel">${label}</div><div class="cards">${slots.join('')}</div><div class="total">${cards.length >= 2 ? total(cards) : ''}</div></div>`;
+}
+const netTag = n => `<small class="${n > 0 ? 'w' : n < 0 ? 'l' : 'p'}">${n > 0 ? 'Win ' + money(n, true) : n < 0 ? 'Lose ' + money(n) : 'Push'}</small>`;
+const rulesText = s => `${s.decks} decks · ${s.banker === 'nocomm' ? 'No comm.' : '5% comm.'} · Tie ${s.tie}:1`;
+
+function renderTable() {
+  const r = S.result;
+  let res = '';
+  if (r) res = (r.winner === 'tie' ? `Tie, ${r.pt} to ${r.bt}` : `${SPOT_NAME[r.winner]} wins ${Math.max(r.pt, r.bt)} to ${Math.min(r.pt, r.bt)}`) +
+    ` · round ${r.net ? money(r.net, true) : 'even'}`;
+  else if (S.phase !== 'bet' && S.player.length) res = S.phase === 'pcall' ? 'Does the Player draw?' : S.phase === 'bcall' ? 'Does the Banker draw?' : '';
+  $('table').innerHTML = `<div class="hands">${handHTML(S.player, 'p', 'Player', r && r.winner === 'player')}${handHTML(S.banker, 'b', 'Banker', r && r.winner === 'banker')}</div>
+    <div id="result">${esc(res)}</div>`;
+}
+
+function renderSpots() {
+  const r = S.result, betting = S.phase === 'bet' && !S.busy, rules = r ? S.rules : rulesOf(S.settings);
+  const pays = { player: '1:1', banker: rules.banker === 'nocomm' ? '1:1, 6 pays ½' : '0.95:1', tie: rules.tie + ':1', ppair: PAIR_PAY + ':1', bpair: PAIR_PAY + ':1' };
+  $('spots').innerHTML = SPOTS.map(k => {
+    const amt = r ? r.bets[k] : S.bets[k];
+    const tag = r && r.bets[k] ? netTag(r.pays[k] - r.bets[k]) : '';
+    const cls = (MAIN.includes(k) && k !== 'tie' ? ' main' : '') + (betting && S.spot === k ? ' on' : '') + (S.hint && S.hint.spot === k ? ' ring' : '');
+    return `<button class="spot${cls}" data-spot="${k}"${betting ? '' : ' disabled'}><span>${SPOT_NAME[k]} <i>${pays[k]}</i></span><b>${money(amt)}</b>${tag}</button>`;
+  }).join('');
+}
+
+function barHTML() {
+  const btn = (act, label, on, cls) => `<button class="btn ${cls || ''}${S.hint && S.hint.action === act ? ' ring' : ''}" data-act="${act}"${on ? '' : ' disabled'}>${label}</button>`;
+  if (S.waiting) return `<button class="btn gold tall" data-act="gotit">Got it</button>`;
+  if (S.phase === 'bet') {
+    const min = S.settings.min;
+    if (S.balance < min) return `<div class="row"><div class="note">Balance is below the ${money(min)} table minimum.</div></div><div class="row">${btn('rebuy', 'Rebuy ' + money(S.settings.start), true, 'gold')}</div>`;
+    const chips = [1, 2, 5, 10, 25].map(m => `<button class="chip" data-chip="${m * min}"${canAdd(m * min) ? '' : ' disabled'}>${money(m * min)}</button>`).join('');
+    return `<div class="row">${chips}</div><div class="row">${btn('clear', 'Clear', betTotal(S.bets) > 0)}${btn('rebet', 'Rebet', canRebet())}${btn('deal', 'Deal', betValid(), 'pri')}</div>`;
+  }
+  const on = (S.phase === 'pcall' || S.phase === 'bcall') && !S.busy;
+  const who = S.phase === 'bcall' ? 'Banker' : 'Player';
+  const q = S.phase === 'pcall' ? `Player has ${total(S.player)}, Banker ${total(S.banker)}. Does Player draw?`
+    : S.phase === 'bcall' ? `Banker has ${total(S.banker)}; ${S.player.length === 3 ? `Player drew a ${valueOf(S.player[2])}` : 'Player stood'}. Does Banker draw?`
+    : 'Dealing…';
+  return `<div class="row"><div class="note">${esc(q)}</div></div><div class="row">${btn('stand', who + ' stands', on)}${btn('draw', who + ' draws', on, 'pri')}</div>`;
+}
+
+function uiRender() {
+  $('bal').textContent = money(S.balance);
+  $('betv').textContent = money(betTotal(S.phase === 'bet' && S.result ? S.result.bets : S.bets));
+  $('rules').textContent = rulesText(S.phase === 'bet' ? S.settings : S.rules);
+  $('nosave').hidden = S.storageOK;
+  renderTable(); renderSpots();
+  const b = $('banner');
+  b.className = S.banner ? S.banner.kind : '';
+  b.textContent = S.banner ? S.banner.text : S.phase === 'bet' ? (S.spot ? 'Add chips, then Deal' : 'Tap a bet: Player, Banker, Tie or a pair') : '';
+  $('hintrow').className = S.settings.showOptimal ? '' : 'off';
+  $('bHint').disabled = !hintAvailable();
+  $('hinttxt').textContent = S.hint ? S.hint.reason : S.explain || '';
+  $('bar').innerHTML = barHTML();
+}
+
+/* ----- dialogs and sheets ----- */
+function confirmDialog(text, yes, no) {
+  return new Promise(res => {
+    const d = $('dlg');
+    d.innerHTML = `<div class="box"><p>${esc(text)}</p><div class="row"><button class="btn" data-v="0">${esc(no)}</button><button class="btn gold" data-v="1">${esc(yes)}</button></div></div>`;
+    d.hidden = false;
+    d.onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; d.hidden = true; d.onclick = null; res(t.dataset.v === '1'); };
+  });
+}
+let ask = (...a) => confirmDialog(...a);
+const closeBtn = '<button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function openSheet(html) { const s = $('sheet'); s.innerHTML = html; s.hidden = false; s.scrollTop = 0; }
+function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; sheetKind = null; }
+let sheetKind = null, statsTab = 'session';
+
+const SETTINGS_UI = [
+  { k: 'min', label: 'Table minimum', opts: [500, 1000, 2500, 5000, 10000].map(v => [v, money(v)]), sub: () => `Maximum ${money(S.settings.min * MAX_MULT)} on each bet` },
+  { k: 'start', label: 'Starting balance', opts: [50000, 100000, 250000, 500000].map(v => [v, money(v)]) },
+  { k: 'callDraws', label: 'Call the third-card draws', opts: [[true, 'On'], [false, 'Off']], sub: () => 'Decide whether Player and Banker draw, and get graded on the rules.' },
+  { k: 'decks', label: 'Decks in the shoe', opts: [[6, '6'], [8, '8']] },
+  { k: 'banker', label: 'Banker pays', opts: [['commission', '5% commission'], ['nocomm', 'No commission']], sub: () => S.settings.banker === 'nocomm' ? 'A Banker win with 6 pays 1:2; every other Banker win pays 1:1.' : 'Banker wins pay 0.95:1.' },
+  { k: 'tie', label: 'Tie pays', opts: [[8, '8 to 1'], [9, '9 to 1']] },
+  { k: 'showOptimal', label: 'Show optimal button', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'pauseMistakes', label: 'Pause on mistakes', opts: [[false, 'Off'], [true, 'On']] },
+  { k: 'vibrate', label: 'Vibrate on mistake', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'speed', label: 'Deal speed', opts: [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] }
+];
+
+function chartHTML() {
+  const head = '<tr><th>Banker</th>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => `<th>${v}</th>`).join('') + '<th>Stood</th></tr>';
+  const rows = [0, 1, 2, 3, 4, 5, 6, 7].map(bt => `<tr><th>${bt}</th>` + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, null].map(p3 => {
+    const d = bankerDraws(bt, p3);
+    return `<td class="${d ? 'd' : 's'}">${d ? 'D' : 'S'}</td>`;
+  }).join('') + '</tr>').join('');
+  return `<table class="chart">${head}${rows}</table><div class="sub">Columns: the value of the Player’s third card, or Stood if the Player did not draw. D draw, S stand. Banker always stands on 7.</div>`;
+}
+
+function rulesHTML() {
+  const rules = rulesOf(S.settings), e = edges(rules), o = exactOdds(rules.decks), a = betAdvice(rules);
+  return `<div class="set"><h3>How to play</h3>
+  <p>Bet on the <b>Player</b> hand, the <b>Banker</b> hand, or a <b>Tie</b>. Each hand gets two cards; the one closer to 9 wins. You never play a hand yourself: the dealer follows fixed drawing rules.</p>
+  <p>Aces count 1, 2 to 9 face value, tens and face cards 0. Only the last digit counts: 7 + 8 is 5.</p>
+  <p>Player and Banker bets push on a tie. Pair bets win when that hand’s first two cards are the same rank.</p></div>
+  <div class="set"><h3>Drawing rules</h3>
+  <p>A <b>natural</b> 8 or 9 in either hand ends it: nobody draws. Otherwise the <b>Player</b> draws on 0 to 5 and stands on 6 or 7. If the Player stood, the Banker does the same. If the Player drew, the Banker follows this chart:</p>${chartHTML()}</div>
+  <div class="set"><h3>Odds and house edge (${rules.decks} decks)</h3><dl class="kv">
+  <dt>Banker wins</dt><dd>${pct(o.banker)} of hands</dd><dt>Player wins</dt><dd>${pct(o.player)} of hands</dd><dt>Tie</dt><dd>${pct(o.tie)} of hands</dd></dl>
+  <h3 style="margin-top:12px">House edge per bet</h3><dl class="kv">${['banker', 'player', 'tie', 'ppair', 'bpair'].map(k => `<dt>${SPOT_NAME[k]}</dt><dd>${pct(e[k])}</dd>`).join('')}</dl>
+  <div class="sub">${esc(a.reason)} The shoe is reshuffled every hand, like a continuous shuffler, so these edges hold exactly for every hand. Past results never change them.</div></div>`;
+}
+
+function settingsHTML() {
+  const rows = SETTINGS_UI.map((u, ui) => {
+    const cur = S.settings[u.k];
+    return `<div class="set"><h3>${u.label}</h3><div class="seg">` +
+      u.opts.map((o, oi) => `<button data-set="${ui}" data-opt="${oi}" class="${o[0] === cur ? 'on' : ''}">${o[1]}</button>`).join('') + '</div>' +
+      (u.sub ? `<div class="sub">${u.sub()}</div>` : '') + '</div>';
+  }).join('');
+  const note = S.phase === 'bet' ? 'Changing the table minimum clears your bets.' : 'A hand is in progress. Rule, bet and bankroll changes apply when it ends.';
+  return `<div class="shead"><h2>Settings</h2>${closeBtn}</div><div class="sbody"><div class="sub" style="margin:0 0 10px">${note}</div>${rows}${rulesHTML()}</div>`;
+}
+
+async function setSetting(k, v) {
+  if (S.settings[k] === v) return;
+  S.settings[k] = v;
+  // A hand in progress keeps its stakes and rules (S.rules): bet and bankroll changes wait until it settles.
+  const inHand = () => S.phase !== 'bet';
+  if (k === 'start') {
+    const when = inHand() ? ' when this hand ends' : '';
+    const reset = await ask(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}${when}?`, 'Reset bankroll', 'Keep ' + money(S.balance));
+    // The hand may have settled while the dialog was open, so look again; the latest answer wins.
+    S.pendingReset = false;
+    if (reset) { if (inHand()) S.pendingReset = true; else resetBankroll(); }
+  }
+  if (k === 'min') { if (inHand()) S.pendingMin = true; else clearBets(); }
+  Store.save(); render();
+  if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
+}
+
+function statsHTML() {
+  const st = S[statsTab];
+  const pc = (ok, n) => n ? (100 * ok / n).toFixed(1) + '%' : '—';
+  const cats = CATS.map(c => `<dt>${CAT_LABEL[c]}</dt><dd>${pc(st.cats[c].ok, st.cats[c].n)} <span style="font-weight:400;color:var(--dim)">(${st.cats[c].ok}/${st.cats[c].n})</span></dd>`).join('');
+  const log = S.log.length
+    ? `<ul class="log">${S.log.map(m => `<li>${esc(m.label)}: you chose ${esc(m.you)}, optimal ${esc(m.opt)}<small>${new Date(m.t).toLocaleString()}</small></li>`).join('')}</ul>`
+    : '<div class="sub">No mistakes logged.</div>';
+  return `<div class="shead"><h2>Stats</h2>${closeBtn}</div><div class="sbody">
+    <div class="seg" style="margin-bottom:10px"><button data-tab="session" class="${statsTab === 'session' ? 'on' : ''}">Session</button><button data-tab="lifetime" class="${statsTab === 'lifetime' ? 'on' : ''}">Lifetime</button></div>
+    <div class="set"><h3>Decisions</h3><dl class="kv"><dt>Graded</dt><dd>${st.graded}</dd><dt>Optimal</dt><dd>${pc(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Hinted decisions are left out of accuracy and streaks.</div></div>
+    <div class="set"><h3>Accuracy by decision</h3><dl class="kv">${cats}</dl></div>
+    <div class="set"><h3>Bankroll</h3><dl class="kv"><dt>Balance</dt><dd>${money(S.balance)}</dd><dt>Hands played</dt><dd>${st.rounds}</dd><dt>Total wagered</dt><dd>${money(st.wagered)}</dd><dt>Expected loss (house edge)</dt><dd>${money(st.cost)}</dd><dt>Average edge on your bets</dt><dd>${st.wagered ? pct(st.cost / st.wagered) : '—'}</dd><dt>Actual net result</dt><dd>${money(st.net, true)}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl>
+    <div class="sub">The expected loss is what your bets cost on average. Your actual result swings around it with luck.</div></div>
+    <div class="set"><h3>Mistake log, last ${LOG_MAX}</h3>${log}</div>
+    <div class="set"><div class="row" style="height:48px"><button class="btn" data-resetstats>Reset stats</button></div></div></div>`;
+}
+
+function testHTML(res) {
+  const rows = res.rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.hand)}</td><td>${esc(r.note)}</td><td>${esc(r.got)}${r.ok ? '' : ` <span class="fail">(want ${esc(r.want)})</span>`}</td><td class="${r.ok ? 'pass' : 'fail'}">${r.ok ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+  const passed = res.rows.filter(r => r.ok).length;
+  return `<div class="shead"><h2>Self-test</h2>${closeBtn}</div><div class="sbody">
+    <div id="testResult" class="verdict ${res.pass ? 'pass' : 'fail'}">${res.pass ? 'PASS' : 'FAIL'}: ${passed} of ${res.rows.length} cases</div>
+    <table class="t"><tr><th>#</th><th>Hand</th><th>Case</th><th>Result</th><th></th></tr>${rows}</table></div>`;
+}
+
+function wire() {
+  $('bar').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    if (t.dataset.chip) return addChip(+t.dataset.chip);
+    const a = t.dataset.act;
+    if (a === 'deal') deal(); else if (a === 'clear') clearBet(); else if (a === 'rebet') rebet(); else if (a === 'rebuy') rebuy();
+    else if (a === 'gotit') gotIt(); else if (a === 'draw' || a === 'stand') call(a);
+  });
+  $('spots').addEventListener('click', e => { const t = e.target.closest('[data-spot]'); if (t && !t.disabled) selectSpot(t.dataset.spot); });
+  $('bHint').addEventListener('click', showHint);
+  $('bSet').addEventListener('click', () => { sheetKind = 'settings'; openSheet(settingsHTML()); });
+  $('bStats').addEventListener('click', () => { sheetKind = 'stats'; openSheet(statsHTML()); });
+  $('sheet').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if ('close' in t.dataset) return closeSheet();
+    if (t.dataset.set) { const u = SETTINGS_UI[+t.dataset.set]; return setSetting(u.k, u.opts[+t.dataset.opt][0]); }
+    if (t.dataset.tab) { statsTab = t.dataset.tab; $('sheet').innerHTML = statsHTML(); return; }
+    if ('resetstats' in t.dataset && await confirmDialog('Reset all stats and the mistake log? Your balance is kept.', 'Reset stats', 'Cancel')) {
+      S.session = newStats(); S.lifetime = newStats(); S.log = []; Store.save(); $('sheet').innerHTML = statsHTML();
+    }
+  });
+}
+
+function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('seed')) Rng.seed(q.get('seed'));
+  Store.load();
+  render = uiRender;
+  wire();
+  uiRender();
+  if (q.has('test')) {
+    const res = selfTest();
+    document.title = (res.pass ? 'PASS' : 'FAIL') + ' · Baccarat Trainer';
+    sheetKind = 'test'; openSheet(testHTML(res));
+  }
+}
+
+globalThis.BACCARAT = { RANKS, SPOTS, MAIN, PAIR_PAY, BANKER_DRAWS, Rng, S, Store, rankOf, valueOf, total, isPair, cardName, newShoe,
+  isNatural, playerDraws, bankerDraws, playerRule, bankerRule, playOut, exactOdds, edges, pairChance, bestMain, bankerWin, settleRound,
+  betAdvice, gradeBets, ruleFor, emptyBets, betTotal, betValid, selfTest, selectSpot, addChip, clearBet, rebet, rebuy, deal, call, showHint, gotIt,
+  setSetting, money, newStats, rulesOf,
+  headless() { sleep = () => Promise.resolve(); }, answerDialogs(fn) { ask = fn; } };
+if (typeof document !== 'undefined') boot();
+</script>
+</body>
+</html>
