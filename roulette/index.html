@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a3d29">
+<title>Roulette Trainer</title>
+<style>
+:root{--felt:#0f5a3c;--felt2:#093523;--ink:#f4f0e3;--dim:rgba(244,240,227,.62);--gold:#e6bd55;--ok:#2fa862;--bad:#cf4a37;--btn:rgba(0,0,0,.34);--line:rgba(255,255,255,.16);
+  --red:#b3262d;--black:#1c1c1c;--green:#12804a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none;touch-action:manipulation;background:#06281a}
+body{font:16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+#app{height:100vh;height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px;overflow:hidden;
+  padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);
+  background:radial-gradient(120% 60% at 50% 32%,#19784f 0%,var(--felt) 48%,var(--felt2) 100%)}
+#status{display:flex;align-items:center;gap:10px;flex:none}
+.stat{display:flex;flex-direction:column;min-width:0}
+.stat span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.stat b{font:700 19px/1.1 Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rules{flex:1;text-align:center;font-size:11px;letter-spacing:.04em;color:var(--gold);border:1px solid rgba(230,189,85,.4);border-radius:99px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:48px;height:48px;border-radius:12px;background:var(--btn);display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round}
+#nosave{flex:none;text-align:center;font-size:12px;color:#ffd9a8;background:rgba(0,0,0,.3);border-radius:8px;padding:3px}
+
+/* wheel and result */
+#wheelbox{flex:none;display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:14px;background:rgba(0,0,0,.2)}
+#wheel{width:56px;height:56px;flex:none}
+#wheel svg{width:100%;height:100%;display:block}
+#wrot{transform-origin:0 0}
+#pocket{flex:none;width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font:700 22px Georgia,serif;color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1.5px var(--line)}
+#info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#hist{height:22px;display:flex;gap:4px;overflow:hidden}
+#hist span{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff}
+.red{background:var(--red)!important}.black{background:var(--black)!important}.green{background:var(--green)!important}
+#rollmsg{height:31px;overflow:hidden;font-size:12px;line-height:1.3;color:var(--ink)}
+#rollmsg span{white-space:nowrap}
+#rollmsg .w{color:#8ff0b4}#rollmsg .l{color:#ffab9e}
+
+/* bet type */
+#modes{flex:none;display:flex;gap:5px}
+#modes button{flex:1 1 0;min-width:0;height:44px;border-radius:10px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-weight:700;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#modes button small{font-size:10.5px;font-weight:600;color:var(--dim)}
+#modes button.on{background:var(--gold);color:#2a2005;box-shadow:none}
+#modes button.on small{color:#4a3a0c}
+
+/* table: two side columns (even-money, dozens) and six tracks for the three number columns */
+#layout{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px}
+.tbl{display:grid;grid-template-columns:50px 50px repeat(6,1fr);grid-template-rows:repeat(14,44px);gap:3px;position:relative}
+.cell,.out{position:relative;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);min-width:0}
+.cell{font:700 17px Georgia,serif;color:#fff;flex-direction:row;gap:4px}
+.out{background:rgba(0,0,0,.22);font-size:12.5px;font-weight:700;line-height:1.1;padding:2px}
+.out small{font-size:10px;font-weight:600;color:var(--dim)}
+.out.red small,.out.black small{color:rgba(255,255,255,.7)}
+.cell.partner{box-shadow:inset 0 0 0 3px var(--gold)}
+.cell.anchor{box-shadow:inset 0 0 0 3px #fff,0 0 12px 2px rgba(255,255,255,.6);z-index:1}
+.cell.hit{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--gold),0 0 16px 3px rgba(230,189,85,.8);z-index:1}
+.ring{box-shadow:0 0 0 3px var(--gold),0 0 14px 2px rgba(230,189,85,.7)!important;z-index:1}
+.amt{font:700 11.5px system-ui;color:#fff;background:#b02c3a;border-radius:99px;padding:1px 6px;box-shadow:0 0 0 1.5px rgba(255,255,255,.8);white-space:nowrap}
+.out .amt{margin-top:1px}
+.amt.new,.mk.new{background:#2a6fd6}
+.ov{grid-column:3/9;grid-row:1/14;position:relative;pointer-events:none;z-index:2}
+.mk{position:absolute;transform:translate(-50%,-50%);min-width:24px;height:20px;padding:0 4px;border-radius:99px;background:#b02c3a;color:#fff;font:700 10.5px/20px system-ui;text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.5);white-space:nowrap}
+
+#banner{flex:none;min-height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px 10px;font-size:13.5px;line-height:1.2;font-weight:600;color:var(--dim);background:rgba(0,0,0,.18)}
+#banner.ok{background:var(--ok);color:#fff}
+#banner.bad{background:var(--bad);color:#fff}
+#hintrow{flex:none;height:46px;display:flex;gap:8px;align-items:stretch}
+#hintrow.off{display:none!important}
+#bHint{flex:none;width:112px;border-radius:12px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
+#bHint:disabled{opacity:.35}
+#hinttxt{flex:1;min-width:0;display:flex;align-items:center;font-size:12.5px;line-height:1.2;color:var(--ink);overflow:hidden}
+#bar{flex:none;display:grid;grid-template-rows:48px 56px;gap:8px}
+.row{display:flex;gap:8px;min-width:0}
+.btn{flex:1 1 0;min-width:0;border-radius:14px;background:var(--btn);font-weight:700;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.btn.pri{background:#f4f0e3;color:#14301f}
+.btn.gold{background:var(--gold);color:#2a2005}
+.btn.tall{grid-row:1/3}
+.btn:disabled,.chip:disabled{opacity:.3}
+.btn:active:not(:disabled),.chip:active:not(:disabled),.cell:active,.out:active{transform:scale(.97)}
+.chip{flex:1 1 0;min-width:0;border-radius:99px;background:#14301f;border:3px dashed rgba(244,240,227,.5);font:700 15px Georgia,serif;opacity:.75}
+.chip.on{border-color:var(--gold);color:var(--gold);opacity:1;box-shadow:0 0 0 2px var(--gold)}
+.note{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;color:var(--ink);background:rgba(0,0,0,.2);border-radius:14px;padding:0 10px}
+
+#sheet,#dlg{position:fixed;inset:0;z-index:10}
+#sheet{background:#0b2f20;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+.shead{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto 6px}
+.shead h2{margin:0;font:700 22px Georgia,serif}
+.sbody{max-width:520px;margin:0 auto}
+.set{padding:10px 0;border-top:1px solid var(--line)}
+.set h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--dim);letter-spacing:.04em}
+.set p{margin:0 0 8px;font-size:14px;line-height:1.4}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:52px;height:48px;border-radius:10px;background:var(--btn);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:600;white-space:nowrap;padding:0 4px}
+.seg button.on{background:var(--gold);color:#2a2005;box-shadow:none}
+.sub{font-size:13px;color:var(--dim);margin-top:6px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin:0}
+.kv dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--dim)}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{padding:7px 0;border-top:1px solid var(--line)}
+.log small{color:var(--dim);display:block}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th,table.t td{padding:5px 4px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--dim);font-weight:600;border-top:0}
+table.t .nw{white-space:nowrap}
+.e0{color:#8ff0b4}.e1{color:#f3d98b}.e2{color:#ffab9e}
+.pass{color:#8ff0b4;font-weight:700}.fail{color:#ffab9e;font-weight:700}
+.verdict{font:700 18px Georgia,serif;padding:10px 12px;border-radius:10px;margin:8px 0}
+.verdict.pass{background:rgba(47,168,98,.25)}.verdict.fail{background:rgba(207,74,55,.3)}
+#dlg{background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:20}
+#dlg .box{background:#123a28;border-radius:16px;padding:18px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#dlg p{margin:0 0 14px;font-size:16px;line-height:1.35}
+#dlg .row{height:48px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="status">
+    <div class="stat"><span>Balance</span><b id="bal"></b></div>
+    <div class="stat"><span>On table</span><b id="onv"></b></div>
+    <div id="rules"></div>
+    <button class="icon" id="bStats" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="icon" id="bSet" aria-label="Settings and rules"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  </header>
+  <div id="nosave" hidden>Progress won't be saved</div>
+  <div id="wheelbox"><div id="wheel"></div><div id="pocket"></div><div id="info"><div id="hist" aria-label="Earlier spins"></div><div id="rollmsg" aria-live="polite"></div></div></div>
+  <div id="modes" role="group" aria-label="Inside bet type"></div>
+  <div id="layout"></div>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
+  <div id="bar"></div>
+</div>
+<div id="sheet" hidden></div>
+<div id="dlg" hidden></div>
+
+<script>
+'use strict';
+
+/* ================= rng ================= */
+const Rng = (() => {
+  let rnd = null;
+  function seed(str) {
+    let a = 2166136261;
+    for (const ch of String(str)) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
+    a >>>= 0;
+    rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function below(n) {
+    if (rnd) return Math.floor(rnd() * n);
+    const c = globalThis.crypto;
+    if (c && c.getRandomValues) {
+      const buf = new Uint32Array(1), lim = 4294967296 - (4294967296 % n);
+      do c.getRandomValues(buf); while (buf[0] >= lim);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  return { seed, below, unseed() { rnd = null; } };
+})();
+
+/* ================= wheel and bets ================= */
+const DZ = 37;                                                     // the 00 pocket
+const WHEEL = {
+  european: [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26],
+  american: [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, DZ, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2]
+};
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const lab = p => p === DZ ? '00' : String(p);
+const isNum = p => p >= 1 && p <= 36;
+const colorOf = p => isNum(p) ? (RED.has(p) ? 'red' : 'black') : 'green';
+const rowOf = n => Math.ceil(n / 3), colOf = n => (n - 1) % 3;    // numbers 1..36: rows 1..12, columns 0..2
+const range = (a, b, step = 1) => { const r = []; for (let i = a; i <= b; i += step) r.push(i); return r; };
+const pocketsOf = wheel => wheel === 'american' ? [0, DZ, ...range(1, 36)] : range(0, 36);
+
+const GROUPS = ['even', 'dozen', 'inside', 'zero'];
+const GROUP_LABEL = { even: 'Even-money (red, odd, low…)', dozen: 'Dozens and columns', inside: 'Inside (straight to six line)', zero: 'Zero bets (trio, first four, top line)' };
+const KIND_GROUP = { straight: 'inside', split: 'inside', street: 'inside', corner: 'inside', line: 'inside', trio: 'zero', four: 'zero', five: 'zero', dozen: 'dozen', column: 'dozen', even: 'even' };
+
+// Every legal bet on a wheel, by key. A bet on n numbers pays 36/n - 1 to 1, as if the wheel had no zero; the top line pays 6:1.
+const CAT = {};
+function catalogue(wheel) {
+  if (CAT[wheel]) return CAT[wheel];
+  const m = new Map(), am = wheel === 'american';
+  const add = (key, kind, nums, name, short) => m.set(key, { key, kind, nums, name, short: short || name, group: KIND_GROUP[kind], pay: kind === 'five' ? 6 : 36 / nums.length - 1 });
+  for (const p of pocketsOf(wheel)) add('n-' + p, 'straight', [p], 'Straight ' + lab(p), lab(p));
+  const split = (a, b) => { const [x, y] = [a, b].sort((p, q) => p - q); add(`sp-${x}-${y}`, 'split', [x, y], `Split ${lab(x)}-${lab(y)}`); };
+  for (let n = 1; n <= 36; n++) { if (n % 3) split(n, n + 1); if (n <= 33) split(n, n + 3); }
+  if (am) { split(0, DZ); split(0, 1); split(0, 2); split(DZ, 2); split(DZ, 3); } else { split(0, 1); split(0, 2); split(0, 3); }
+  for (let s = 1; s <= 34; s += 3) add('st-' + s, 'street', [s, s + 1, s + 2], `Street ${s}-${s + 2}`);
+  for (let n = 1; n <= 32; n++) if (n % 3) add('co-' + n, 'corner', [n, n + 1, n + 3, n + 4], `Corner ${n}-${n + 1}-${n + 3}-${n + 4}`);
+  for (let s = 1; s <= 31; s += 3) add('ln-' + s, 'line', range(s, s + 5), `Six line ${s}-${s + 5}`);
+  add('tr-0-1-2', 'trio', [0, 1, 2], 'Trio 0-1-2', '0-1-2');
+  if (am) {
+    add('tr-2-3-37', 'trio', [2, 3, DZ], 'Trio 00-2-3', '00-2-3');
+    add('tr-0-2-37', 'trio', [0, 2, DZ], 'Trio 0-00-2', '0-00-2');
+    add('tl', 'five', [0, DZ, 1, 2, 3], 'Top line 0-00-1-2-3', 'Top line');
+  } else {
+    add('tr-0-2-3', 'trio', [0, 2, 3], 'Trio 0-2-3', '0-2-3');
+    add('f4', 'four', [0, 1, 2, 3], 'First four 0-1-2-3', 'First four');
+  }
+  ['1st', '2nd', '3rd'].forEach((w, i) => add('d' + (i + 1), 'dozen', range(12 * i + 1, 12 * i + 12), `${w} dozen (${12 * i + 1}-${12 * i + 12})`, `${w} 12`));
+  for (let c = 1; c <= 3; c++) add('c' + c, 'column', range(c, 36, 3), `Column ${c} (${c}, ${c + 3} … ${c + 33})`, '2:1');
+  add('low', 'even', range(1, 18), 'Low (1-18)', '1-18');
+  add('even', 'even', range(2, 36, 2), 'Even', 'Even');
+  add('red', 'even', [...RED].sort((a, b) => a - b), 'Red', 'Red');
+  add('black', 'even', range(1, 36).filter(n => !RED.has(n)), 'Black', 'Black');
+  add('odd', 'even', range(1, 35, 2), 'Odd', 'Odd');
+  add('high', 'even', range(19, 36), 'High (19-36)', '19-36');
+  CAT[wheel] = m;
+  return m;
+}
+
+// House edge in percent of each bet. La partage (called surrender on double-zero tables) returns half of an
+// even-money bet when a zero wins.
+function edgeOf(d, rules) {
+  const W = pocketsOf(rules.wheel).length;
+  let ev = d.nums.length / W * (d.pay + 1) - 1;
+  if (d.kind === 'even' && rules.partage) ev += (W - 36) / W / 2;
+  return -100 * ev;
+}
+function defOf(key, rules) {
+  const d = catalogue(rules.wheel).get(key);
+  if (!d) throw new Error('unknown bet ' + key);
+  return { ...d, edge: edgeOf(d, rules) };
+}
+const edgeRange = rules => { const e = [...catalogue(rules.wheel).values()].map(d => edgeOf(d, rules)); return [Math.min(...e), Math.max(...e)]; };
+const bestEdge = rules => edgeRange(rules)[0];
+const isOptimal = (d, rules) => d.edge <= bestEdge(rules) + 1e-9;
+
+/* ================= spin resolution (pure, no DOM) =================
+   Every bet is settled on every spin: a win pays stake x pay and returns the stake; with la partage an even-money
+   bet gets half back when a zero wins ('half'); everything else loses. */
+function resolveSpin(bets, pocket, rules) {
+  const events = [], zero = !isNum(pocket);
+  for (const [key, stake] of Object.entries(bets)) {
+    if (!(stake > 0)) continue;
+    const d = defOf(key, rules);
+    if (d.nums.includes(pocket)) events.push({ key, result: 'win', stake, paid: stake * d.pay, returned: stake });
+    else if (zero && rules.partage && d.kind === 'even') events.push({ key, result: 'half', stake, paid: 0, returned: Math.floor(stake / 2) });
+    else events.push({ key, result: 'lose', stake, paid: 0, returned: 0 });
+  }
+  return { pocket, events };
+}
+const netOf = e => e.result === 'win' ? e.paid : e.returned - e.stake;
+
+/* ================= placement rules (pure) ================= */
+const isOutside = d => d.group === 'even' || d.group === 'dozen';
+function canPlace(key, settings) {
+  let d;
+  try { d = defOf(key, settings); } catch (e) { return { ok: false, why: 'that bet is not on this wheel' }; }
+  return { ok: true, min: isOutside(d) ? settings.min : 0, max: settings.min * 50 };
+}
+
+// Two-tap inside bets: the bet that numbers a and b make together in a mode, or null.
+const MODES = ['straight', 'split', 'street', 'corner', 'line'];
+const MODE_LABEL = { straight: ['Straight', '35:1'], split: ['Split', '17:1'], street: ['Street', '11:1'], corner: ['Corner', '8:1'], line: ['Line', '5:1'] };
+function pairKey(mode, a, b, wheel) {
+  if (a === b) return null;
+  let key = null;
+  if (mode === 'split') { const [x, y] = [a, b].sort((p, q) => p - q); key = `sp-${x}-${y}`; }
+  else if (isNum(a) && isNum(b) && Math.abs(rowOf(a) - rowOf(b)) === 1) {
+    const r = Math.min(rowOf(a), rowOf(b));
+    if (mode === 'line') key = 'ln-' + (3 * r - 2);
+    else if (mode === 'corner' && Math.abs(colOf(a) - colOf(b)) === 1) key = 'co-' + (3 * r - 2 + Math.min(colOf(a), colOf(b)));
+  }
+  return key && catalogue(wheel).has(key) ? key : null;
+}
+const partners = (mode, a, wheel) => pocketsOf(wheel).filter(b => pairKey(mode, a, b, wheel));
+
+/* ================= coach (pure) ================= */
+const money = (c, signed) => {
+  const neg = c < 0; c = Math.abs(Math.round(c));
+  const r = c % 100;
+  return (neg ? '-' : signed ? '+' : '') + '$' + Math.floor(c / 100).toLocaleString('en-US') + (r ? '.' + String(r).padStart(2, '0') : '');
+};
+const pct = e => e.toFixed(2) + '%';
+const OPPOSITE = { red: 'black', black: 'red', odd: 'even', even: 'odd', low: 'high', high: 'low' };
+
+// The gambler's fallacy: a run of one result says nothing about the next spin.
+function streakNote(key, hist, rules) {
+  if (!OPPOSITE[key] || !hist || !hist.length) return '';
+  const cat = catalogue(rules.wheel), W = pocketsOf(rules.wheel).length;
+  for (const k of [key, OPPOSITE[key]]) {
+    const nums = cat.get(k).nums;
+    let run = 0;
+    while (run < hist.length && nums.includes(hist[run])) run++;
+    if (run >= 4) {
+      const name = cat.get(k).short;
+      return k === key
+        ? `${name} has come up ${run} times in a row, but it is not "hot": it still wins 18 in ${W}.`
+        : `${name} has come up ${run} times in a row, but ${cat.get(key).short} is not "due": the wheel has no memory, it still wins 18 in ${W}.`;
+    }
+  }
+  return '';
+}
+
+function judge(key, settings, hist) {
+  const d = defOf(key, settings), [best, worst] = edgeRange(settings), ok = d.edge <= best + 1e-9;
+  const W = pocketsOf(settings.wheel).length, odds = `pays ${d.pay}:1 and wins ${d.nums.length} in ${W}`;
+  const cheaper = settings.partage ? `even-money bets cost only ${pct(best)} with la partage` : `every other bet costs ${pct(best)}`;
+  let text;
+  if (ok) text = `${d.name} ${odds}: ${pct(d.edge)} edge, ${worst - best < 1e-9 ? 'the same as every bet here' : 'the lowest on this table'}.`;
+  else if (d.kind === 'five') text = `${d.name} costs ${pct(d.edge)}: 6:1 for five numbers is short of the 6.2:1 every other bet gets; ${cheaper}.`;
+  else text = `${d.name} costs ${pct(d.edge)}; ${cheaper}.`;
+  const note = streakNote(key, hist, settings);
+  return { ok, group: d.group, edge: d.edge, name: d.name, text: note ? text + ' ' + note : text };
+}
+
+// The best thing to do next: a spot to bet, 'spin' or 'rebuy'.
+function advise(bets, settings, balance) {
+  const keys = Object.keys(bets).filter(k => bets[k] > 0), best = bestEdge(settings), am = settings.wheel === 'american';
+  if (!keys.length) {
+    if (balance < settings.min) return { key: 'rebuy', text: `Your balance is under the ${money(settings.min)} minimum for an outside bet. Rebuy to keep practising.` };
+    if (settings.partage) return { key: 'red', text: `Bet an even-money spot such as Red: la partage gives back half when ${am ? '0 or 00' : 'zero'} wins, so it costs ${pct(best)}, half of any other bet.` };
+    if (am) return { key: 'red', text: `Any bet but the top line (7.89%) costs ${pct(best)}; try Red. A single-zero wheel (Settings) costs half as much.` };
+    return { key: 'red', text: `Any bet: on a single-zero wheel each one costs ${pct(best)}. Red wins 18 in 37 at 1:1, a straight-up 1 in 37 at 35:1: same edge, more swing.` };
+  }
+  const bad = keys.filter(k => !isOptimal(defOf(k, settings), settings)).map(k => defOf(k, settings).short);
+  if (bad.length) return { key: 'spin', text: `Spin. ${bad.join(', ')} ${bad.length > 1 ? 'cost' : 'costs'} more than ${pct(best)}; ${settings.partage ? 'stick to even-money bets' : 'skip ' + (bad.length > 1 ? 'them' : 'it')} next time.` };
+  const hedge = Object.entries(OPPOSITE).find(([a, b]) => a < b && bets[a] && bets[b]);
+  if (hedge) return { key: 'spin', text: `Spin. ${defOf(hedge[0], settings).short} and ${defOf(hedge[1], settings).short} cancel out: one always loses, so together they only pay the edge.` };
+  return { key: 'spin', text: `Spin. Every bet is at the lowest edge, ${pct(best)}. No betting pattern or system can lower it.` };
+}
+
+/* ================= state + store ================= */
+const DEFAULTS = { wheel: 'european', partage: false, min: 500, start: 100000, showOptimal: true, pauseMistakes: false, vibrate: true, speed: 'normal' };
+const SPEED = { slow: 2600, normal: 1700, fast: 700 };
+const CHIPS = [100, 500, 2500, 10000, 50000];
+const LOG_MAX = 50, HIST_MAX = 20, KEY = 'roulette-trainer-v1';
+
+function newStats() {
+  const cats = {};
+  for (const g of GROUPS) cats[g] = { n: 0, ok: 0 };
+  return { graded: 0, optimal: 0, streak: 0, best: 0, hints: 0, spins: 0, net: 0, wagered: 0, expected: 0, rebuys: 0, cats };
+}
+
+const S = {
+  settings: { ...DEFAULTS },
+  balance: DEFAULTS.start, bets: {}, lastBets: null, chip: 500, mode: 'straight', anchor: null,
+  pending: [], gradedNow: new Set(), last: null, hist: [],
+  busy: false, waiting: false, spinning: false, angle: 0, spinMs: 0, forced: [],
+  banner: null, hint: null, hinted: false,
+  session: newStats(), lifetime: newStats(), log: [], storageOK: true
+};
+
+function validBets(obj, rules) {
+  const out = {};
+  if (obj && typeof obj === 'object') for (const [k, v] of Object.entries(obj)) if (catalogue(rules.wheel).has(k) && Number.isInteger(v) && v > 0) out[k] = v;
+  return out;
+}
+
+const Store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.v === 1) {
+          const st = d.settings || {};
+          for (const k of Object.keys(DEFAULTS)) if (k in st && typeof st[k] === typeof DEFAULTS[k]) S.settings[k] = st[k];
+          if (!WHEEL[S.settings.wheel]) S.settings.wheel = DEFAULTS.wheel;
+          if (Number.isFinite(d.balance)) S.balance = d.balance;
+          S.bets = validBets(d.bets, S.settings);
+          const lb = validBets(d.lastBets, S.settings);
+          S.lastBets = Object.keys(lb).length ? lb : null;
+          if (Array.isArray(d.hist)) S.hist = d.hist.filter(p => pocketsOf(S.settings.wheel).includes(p)).slice(0, HIST_MAX);
+          if (d.lifetime) { const ls = newStats(); Object.assign(ls, d.lifetime, { cats: Object.assign(ls.cats, d.lifetime.cats || {}) }); S.lifetime = ls; }
+          if (Array.isArray(d.log)) S.log = d.log.slice(0, LOG_MAX);
+        }
+      }
+      localStorage.setItem(KEY + ':probe', '1'); localStorage.removeItem(KEY + ':probe');
+      S.storageOK = true;
+    } catch (e) { S.storageOK = false; }
+  },
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, settings: S.settings, balance: S.balance, bets: S.bets, lastBets: S.lastBets, hist: S.hist, lifetime: S.lifetime, log: S.log })); S.storageOK = true; }
+    catch (e) { S.storageOK = false; }
+  }
+};
+
+/* ================= game ================= */
+let render = () => {};
+let sleep = ms => new Promise(r => setTimeout(r, ms));
+const onTable = () => Object.values(S.bets).reduce((a, v) => a + v, 0);
+const say = text => { S.banner = { kind: '', text }; render(); return false; };
+
+function selectChip(v) { if (CHIPS.includes(v)) { S.chip = v; render(); } }
+function setMode(m) {
+  if (!MODES.includes(m) || S.busy) return;
+  S.mode = m; S.anchor = null;
+  const how = { straight: 'tap a number.', split: 'tap a number, then one next to it.', street: 'tap any number in the row.', corner: 'tap a number, then one diagonally next to it.', line: 'tap a number, then one in the row above or below.' };
+  say(`${MODE_LABEL[m][0]} (${MODE_LABEL[m][1]}): ${how[m]}`);
+}
+
+// A tap on a number cell, read according to the bet type.
+function tapNumber(p) {
+  if (S.busy || S.waiting || !pocketsOf(S.settings.wheel).includes(p)) return false;
+  const m = S.mode, w = S.settings.wheel;
+  if (m === 'straight') return placeBet('n-' + p);
+  if (m === 'street') return isNum(p) ? placeBet('st-' + (3 * rowOf(p) - 2)) : say('A street is a row of three numbers. The zero bets are on the left of the layout.');
+  if (S.anchor !== null) {
+    if (S.anchor === p) { S.anchor = null; return say('Cancelled. Tap a number to start again.'); }
+    const key = pairKey(m, S.anchor, p, w);
+    if (key) { S.anchor = null; return placeBet(key); }
+  }
+  if (!partners(m, p, w).length) { S.anchor = null; return say(`${lab(p)} is not part of any ${MODE_LABEL[m][0].toLowerCase()} bet.`); }
+  const was = S.anchor;
+  S.anchor = p;
+  return say((was !== null ? `${lab(was)} and ${lab(p)} don't make a ${MODE_LABEL[m][0].toLowerCase()}. ` : '') + `${MODE_LABEL[m][0]} from ${lab(p)}: tap a highlighted number.`);
+}
+
+function placeBet(key) {
+  if (S.busy || S.waiting) return false;
+  const c = canPlace(key, S.settings);
+  if (!c.ok) return say(`Not now: ${c.why}.`);
+  const d = defOf(key, S.settings), cur = S.bets[key] || 0;
+  let amt = S.chip;
+  if (cur === 0 && amt < c.min) amt = c.min;
+  if (cur + amt > c.max) return say(`${d.name}: the table maximum is ${money(c.max)} a bet.`);
+  if (amt > S.balance) return say('Not enough balance for that chip.');
+  commit(key, amt);
+  render();
+  return true;
+}
+
+function commit(key, amt) {
+  S.balance -= amt; S.bets[key] = (S.bets[key] || 0) + amt;
+  const entry = { key, amt };
+  let j = null;
+  if (!S.gradedNow.has(key)) {
+    // Remember what grading changes so Undo can take the bet back completely.
+    const group = defOf(key, S.settings).group, snap = st => ({ graded: st.graded, optimal: st.optimal, streak: st.streak, best: st.best, cat: { ...st.cats[group] } });
+    entry.ungrade = { group, hinted: S.hinted, session: snap(S.session), lifetime: snap(S.lifetime), log: S.log.slice() };
+    S.gradedNow.add(key); j = grade(key);
+  }
+  S.pending.push(entry);
+  return j;
+}
+
+function undo() {
+  if (S.busy || S.waiting || !S.pending.length) return;
+  const { key, amt, ungrade } = S.pending.pop();
+  S.balance += amt; S.bets[key] -= amt; if (!S.bets[key]) delete S.bets[key];
+  if (ungrade) {
+    // Undo is last-in first-out, so this was the bet's first chip this spin: reverse its grade and log entry.
+    for (const k of ['session', 'lifetime']) { const st = S[k], was = ungrade[k]; Object.assign(st, { graded: was.graded, optimal: was.optimal, streak: was.streak, best: was.best }); st.cats[ungrade.group] = was.cat; }
+    S.log = ungrade.log; S.hinted = ungrade.hinted; S.gradedNow.delete(key);
+    S.banner = { kind: '', text: `Took back ${defOf(key, S.settings).name}.` };
+  }
+  render();
+}
+
+function clearBets() {
+  if (S.busy || S.waiting) return;
+  while (S.pending.length) undo();
+  S.balance += onTable(); S.bets = {}; S.anchor = null;     // bets restored from a saved game have no undo entries
+  S.banner = { kind: '', text: 'Bets cleared.' };
+  render();
+}
+
+// Put last spin's bets down again. Each spot is graded like any other bet.
+function rebet() {
+  if (S.busy || S.waiting || onTable() > 0 || !S.lastBets) return false;
+  const list = Object.entries(S.lastBets).filter(([k, v]) => { const c = canPlace(k, S.settings); return c.ok && v >= c.min && v <= c.max; });
+  if (!list.length) return say('Your last bets are not open on this table.');
+  const total = list.reduce((a, [, v]) => a + v, 0);
+  if (total > S.balance) return say(`Not enough balance to repeat your last bets (${money(total)}).`);
+  const judged = list.map(([k, v]) => commit(k, v)).filter(Boolean);
+  const bad = judged.find(j => !j.ok);
+  if (!bad) S.banner = { kind: 'ok', text: `Optimal. Rebet ${list.length} bet${list.length > 1 ? 's' : ''}, ${money(total)}, all at the lowest edge (${pct(bestEdge(S.settings))}).` };
+  else S.banner = { kind: 'bad', text: 'Not optimal. ' + bad.text };
+  render();
+  return true;
+}
+
+function rebuy() {
+  if (S.busy || S.balance >= S.settings.min || onTable() > 0) return;
+  S.balance = S.settings.start; S.session.rebuys++; S.lifetime.rebuys++;
+  Store.save(); render();
+}
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function spin() {
+  if (S.busy || S.waiting) return;
+  S.busy = true; S.hint = null; S.hinted = false; S.anchor = null;
+  const order = WHEEL[S.settings.wheel];
+  const pocket = S.forced.length ? S.forced.shift() : order[Rng.below(order.length)];
+  if (!order.includes(pocket)) { S.busy = false; throw new Error('pocket not on this wheel: ' + pocket); }
+  // Turn the wheel at least three times and stop with the pocket under the ball at the top.
+  const step = 360 / order.length, target = -order.indexOf(pocket) * step;
+  S.angle += 1080 + (((target - S.angle) % 360) + 360) % 360;
+  S.spinMs = reducedMotion() ? 0 : SPEED[S.settings.speed];
+  S.spinning = true; render();
+  await sleep(S.spinMs || 250);
+  S.spinning = false;
+  const placed = { ...S.bets };
+  const r = resolveSpin(placed, pocket, S.settings);
+  let net = 0, back = 0, wagered = 0, expected = 0;
+  for (const e of r.events) {
+    back += e.paid + e.returned; net += netOf(e); wagered += e.stake;
+    expected += e.stake * defOf(e.key, S.settings).edge / 100;
+  }
+  S.balance += back; S.bets = {};
+  if (Object.keys(placed).length) S.lastBets = placed;
+  S.last = { ...r, net };
+  S.hist.unshift(pocket); S.hist.length = Math.min(S.hist.length, HIST_MAX);
+  for (const st of [S.session, S.lifetime]) { st.spins++; st.net += net; st.wagered += wagered; st.expected += expected; }
+  S.pending = []; S.gradedNow = new Set();
+  S.banner = null;
+  S.busy = false;
+  Store.save(); render();
+  return S.last;
+}
+
+/* ================= coach ================= */
+function grade(key) {
+  const j = judge(key, S.settings, S.hist), hinted = S.hinted;
+  if (!hinted) for (const st of [S.session, S.lifetime]) {
+    st.graded++; st.cats[j.group].n++;
+    if (j.ok) { st.optimal++; st.cats[j.group].ok++; st.streak++; if (st.streak > st.best) st.best = st.streak; }
+    else st.streak = 0;
+  }
+  S.banner = { kind: j.ok ? 'ok' : 'bad', text: (j.ok ? 'Optimal. ' : 'Not optimal. ') + j.text + (hinted ? ' (hinted)' : '') };
+  if (!j.ok) {
+    if (!hinted) { S.log.unshift({ label: j.name, edge: j.edge, t: Date.now() }); S.log.length = Math.min(S.log.length, LOG_MAX); }
+    if (S.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) {} }
+    if (S.settings.pauseMistakes) S.waiting = true;
+  }
+  S.hinted = false;
+  return j;
+}
+function gotIt() { S.waiting = false; render(); }
+
+function showHint() {
+  if (S.busy || !S.settings.showOptimal) return;
+  S.hint = advise(S.bets, S.settings, S.balance);
+  if (!S.hinted) { S.hinted = true; S.session.hints++; S.lifetime.hints++; }
+  render();
+}
+
+/* ================= self-test (?test) ================= */
+function selfTest() {
+  const rows = [];
+  const add = (name, got, want) => rows.push({ n: rows.length + 1, name, got: String(got), want: String(want), ok: String(got) === String(want) });
+  const EU = { wheel: 'european', partage: false }, EUP = { wheel: 'european', partage: true }, AM = { wheel: 'american', partage: false };
+  const R = (bets, p, rules) => resolveSpin(bets, p, rules || EU).events.map(e => `${e.key}:${e.result}${e.paid ? '+' + e.paid : ''}${e.result === 'half' ? '+' + e.returned : ''}`).join(' ');
+  const count = (rules, kind) => [...catalogue(rules.wheel).values()].filter(d => d.kind === kind).length;
+  add('Single-zero wheel holds 0-36 once each', [...WHEEL.european].sort((a, b) => a - b).join() === range(0, 36).join(), true);
+  add('Double-zero wheel holds 0, 00, 1-36 once each', [...WHEEL.american].sort((a, b) => a - b).join() === range(0, 37).join(), true);
+  add('Straight 17 pays 35:1', R({ 'n-17': 500 }, 17), 'n-17:win+17500');
+  add('Split 17-20 pays 17:1', R({ 'sp-17-20': 500 }, 20), 'sp-17-20:win+8500');
+  add('Street 13-15 pays 11:1', R({ 'st-13': 500 }, 14), 'st-13:win+5500');
+  add('Corner 17-18-20-21 pays 8:1', R({ 'co-17': 500 }, 21), 'co-17:win+4000');
+  add('Six line 13-18 pays 5:1', R({ 'ln-13': 500 }, 18), 'ln-13:win+2500');
+  add('Column 2 pays 2:1 on 35', R({ c2: 500 }, 35), 'c2:win+1000');
+  add('Red loses when zero wins', R({ red: 1000 }, 0), 'red:lose');
+  add('La partage: Red gets half back on zero', R({ red: 1000 }, 0, EUP), 'red:half+500');
+  add('3rd dozen loses on 00', R({ d3: 500 }, DZ, AM), 'd3:lose');
+  add('Top line pays 6:1 on 00', R({ tl: 500 }, DZ, AM), 'tl:win+3000');
+  add('First four pays 8:1 on 0', R({ f4: 500 }, 0), 'f4:win+4000');
+  add('Single zero: every bet costs 2.70%', edgeRange(EU).map(pct).join(' to '), '2.70% to 2.70%');
+  add('La partage: even money costs 1.35%', pct(defOf('red', EUP).edge), '1.35%');
+  add('Double zero: top line costs 7.89%', pct(defOf('tl', AM).edge) + ', others ' + pct(defOf('n-17', AM).edge), '7.89%, others 5.26%');
+  add('Single zero: 60 splits, 12 streets, 22 corners, 11 lines', [count(EU, 'split'), count(EU, 'street'), count(EU, 'corner'), count(EU, 'line')].join(), '60,12,22,11');
+  add('Split mode: 17 then 18 makes split 17-18', pairKey('split', 17, 18, 'european'), 'sp-17-18');
+  add('Corner mode: 21 then 17 makes corner 17-21', pairKey('corner', 21, 17, 'european'), 'co-17');
+  add('Hint on an empty table: Red', advise({}, { ...EU, min: 500 }, 1e6).key, 'red');
+  add('La partage: straight-up graded not optimal', judge('n-17', EUP, []).ok, false);
+  add('Single zero: straight-up graded optimal', judge('n-17', EU, []).ok, true);
+  return { rows, pass: rows.every(r => r.ok) };
+}
+
+/* ================= ui ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const short = c => { const d = c / 100; return '$' + (d >= 1000 ? +(d / 1000).toFixed(d % 1000 ? 1 : 0) + 'k' : +d.toFixed(2)); };
+const edgeCls = (e, rules) => { const [b] = edgeRange(rules); return e <= b + 1e-9 ? 'e0' : e < 6 ? 'e1' : 'e2'; };
+const FILL = { red: '#b3262d', black: '#1c1c1c', green: '#12804a' };
+
+function wheelSVG(wheel) {
+  const order = WHEEL[wheel], step = 360 / order.length;
+  const pt = (a, r) => `${(r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+  const paths = order.map((p, i) => {
+    const a0 = (i - 0.5) * step, a1 = (i + 0.5) * step;
+    return `<path d="M${pt(a0, 48)}A48 48 0 0 1 ${pt(a1, 48)}L${pt(a1, 31)}A31 31 0 0 0 ${pt(a0, 31)}Z" fill="${FILL[colorOf(p)]}" stroke="#d9c38a" stroke-width=".4"/>`;
+  }).join('');
+  return `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="50" fill="#3b2410"/><g id="wrot">${paths}<circle r="31" fill="#6b4520"/><circle r="12" fill="#c9a24a"/><path d="M0 -20V20M-20 0H20" stroke="#c9a24a" stroke-width="3"/></g><circle cx="0" cy="-41" r="4" fill="#fff" stroke="#999" stroke-width=".6"/></svg>`;
+}
+
+// Where a bet's chip sits on the number grid, as fractions of its width and height (13 rows: zeros, then 12).
+function chipPos(d, wheel) {
+  const am = wheel === 'american';
+  const xy = p => isNum(p) ? [(colOf(p) + 0.5) / 3, (rowOf(p) + 0.5) / 13] : [am ? (p === 0 ? 0.25 : 0.75) : 0.5, 0.5 / 13];
+  if (d.kind === 'street') return [0, (rowOf(d.nums[0]) + 0.5) / 13];
+  if (d.kind === 'line') return [0, (rowOf(d.nums[0]) + 1) / 13];
+  const pts = d.nums.map(xy), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+}
+
+function layoutHTML() {
+  const w = S.settings.wheel, am = w === 'american', cat = catalogue(w);
+  const isNew = k => S.pending.some(p => p.key === k);
+  const amt = k => S.bets[k] ? `<span class="amt${isNew(k) ? ' new' : ''}">${short(S.bets[k])}</span>` : '';
+  const ring = k => S.hint && S.hint.key === k ? ' ring' : '';
+  const partnerSet = new Set(S.anchor !== null ? partners(S.mode, S.anchor, w) : []);
+  const hit = S.last && !S.spinning ? S.last.pocket : null;
+  const out = (k, area, cls, sub) => { const d = cat.get(k);
+    return `<button class="out${cls ? ' ' + cls : ''}${ring(k)}" style="grid-area:${area}" data-bet="${k}" aria-label="${esc(d.name)}, pays ${d.pay}:1${S.bets[k] ? ', ' + money(S.bets[k]) + ' bet' : ''}">${esc(d.short)}${sub ? `<small>${sub}</small>` : ''}${amt(k)}</button>`; };
+  const cell = (p, area) => {
+    const cls = ['cell', colorOf(p), p === S.anchor ? 'anchor' : '', partnerSet.has(p) ? 'partner' : '', p === hit ? 'hit' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" style="grid-area:${area}" data-num="${p}" aria-label="${lab(p)} ${colorOf(p)}${S.bets['n-' + p] ? ', ' + money(S.bets['n-' + p]) + ' straight' : ''}">${lab(p)}${amt('n-' + p)}</button>`;
+  };
+  let h = '';
+  // Zeros across the top, trios beside them.
+  if (am) h += cell(0, '1/3/2/6') + cell(DZ, '1/6/2/9') + out('tr-0-1-2', '1/1/2/2', '', '11:1') + out('tr-2-3-37', '1/2/2/3', '', '11:1');
+  else h += cell(0, '1/3/2/9') + out('tr-0-1-2', '1/1/2/2', '', '11:1') + out('tr-0-2-3', '1/2/2/3', '', '11:1');
+  for (let n = 1; n <= 36; n++) { const r = rowOf(n) + 1, c = 3 + 2 * colOf(n); h += cell(n, `${r}/${c}/${r + 1}/${c + 2}`); }
+  ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => { h += out(k, `${2 + 2 * i}/1/${4 + 2 * i}/2`, k === 'red' || k === 'black' ? k : '', '1:1'); });
+  for (let i = 0; i < 3; i++) h += out('d' + (i + 1), `${2 + 4 * i}/2/${6 + 4 * i}/3`, '', '2:1');
+  for (let c = 0; c < 3; c++) h += out('c' + (c + 1), `14/${3 + 2 * c}/15/${5 + 2 * c}`, '', 'column');
+  if (am) h += out('tr-0-2-37', '14/1/15/2', '', '11:1') + out('tl', '14/2/15/3', '', '6:1');
+  else h += out('f4', '14/1/15/3', '', '8:1');
+  // Chips on splits, streets, corners and lines sit on the lines between numbers.
+  const marks = Object.entries(S.bets).filter(([k]) => /^(sp|st|co|ln)-/.test(k)).map(([k, v]) => {
+    const [x, y] = chipPos(cat.get(k), w);
+    return `<span class="mk${isNew(k) ? ' new' : ''}" style="left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%" title="${esc(cat.get(k).name)}">${short(v)}</span>`;
+  }).join('');
+  return `<div class="tbl">${h}<div class="ov">${marks}</div></div>`;
+}
+
+function rollMsgHTML() {
+  const L = S.last;
+  if (S.spinning) return 'No more bets…';
+  if (!L) return 'Choose a chip, tap the layout, then Spin.';
+  const p = L.pocket, cat = catalogue(S.settings.wheel);
+  const what = isNum(p) ? `${colorOf(p) === 'red' ? 'Red' : 'Black'} · ${p % 2 ? 'Odd' : 'Even'} · ${p <= 18 ? 'Low' : 'High'}` : 'Zero';
+  // Biggest wins first; the rest are summed up so the line stays short.
+  const parts = [...L.events].sort((a, b) => netOf(b) - netOf(a)).map(e => {
+    const name = esc(cat.get(e.key).short), n = netOf(e);
+    return e.result === 'win' ? `<span class="w">${name} +${money(n).slice(1)}</span>` : `<span class="l">${name} −${money(-n).slice(1)}${e.result === 'half' ? ' (half back)' : ''}</span>`;
+  });
+  const shown = parts.length > 3 ? [...parts.slice(0, 2), `<span>${parts.length - 2} more</span>`] : parts;
+  const net = L.events.length ? ` · <b class="${L.net > 0 ? 'w' : L.net < 0 ? 'l' : ''}">${L.net ? money(L.net, true) : 'even'}</b>` : '';
+  return `<span>${what}</span>${net}<br>${shown.length ? shown.join(' · ') : 'No bets this spin.'}`;
+}
+
+function barHTML() {
+  if (S.waiting) return `<button class="btn gold tall" data-act="gotit">Got it</button>`;
+  const ring = k => S.hint && S.hint.key === k ? ' ring' : '';
+  if (S.balance < S.settings.min && onTable() === 0)
+    return `<div class="row"><div class="note">Balance is below the ${money(S.settings.min)} minimum.</div></div><div class="row"><button class="btn gold${ring('rebuy')}" data-act="rebuy">Rebuy ${money(S.settings.start)}</button></div>`;
+  const chips = CHIPS.map(v => `<button class="chip${S.chip === v ? ' on' : ''}" data-chip="${v}" aria-pressed="${S.chip === v}">${money(v)}</button>`).join('');
+  const off = c => c ? '' : ' disabled';
+  return `<div class="row">${chips}</div><div class="row"><button class="btn" data-act="undo"${off(S.pending.length && !S.busy)}>Undo</button>` +
+    `<button class="btn" data-act="clear"${off(onTable() && !S.busy)}>Clear</button>` +
+    `<button class="btn" data-act="rebet"${off(S.lastBets && !onTable() && !S.busy)}>Rebet</button>` +
+    `<button class="btn pri${ring('spin')}" data-act="spin"${off(!S.busy)}>Spin</button></div>`;
+}
+
+let wheelShown = null;
+function uiRender() {
+  const st = S.settings;
+  $('bal').textContent = money(S.balance);
+  $('onv').textContent = money(onTable());
+  $('rules').textContent = `${st.wheel === 'american' ? 'Double zero' : 'Single zero'}${st.partage ? ' · La partage' : ''} · ${money(st.min)} min`;
+  $('nosave').hidden = S.storageOK;
+  if (wheelShown !== st.wheel) { $('wheel').innerHTML = wheelSVG(st.wheel); wheelShown = st.wheel; }
+  const rot = $('wrot');
+  rot.style.transition = S.spinning && S.spinMs ? `transform ${S.spinMs}ms cubic-bezier(.12,.7,.2,1)` : 'none';
+  rot.style.transform = `rotate(${S.angle}deg)`;
+  const p = S.last && !S.spinning ? S.last.pocket : null;
+  $('pocket').className = p === null ? '' : colorOf(p);
+  $('pocket').textContent = p === null ? '' : lab(p);
+  $('hist').innerHTML = S.hist.slice(S.spinning ? 0 : 1, 9).map(q => `<span class="${colorOf(q)}">${lab(q)}</span>`).join('');
+  $('rollmsg').innerHTML = rollMsgHTML();
+  $('modes').innerHTML = MODES.map(m => `<button data-mode="${m}" class="${S.mode === m ? 'on' : ''}" aria-pressed="${S.mode === m}">${MODE_LABEL[m][0]}<small>${MODE_LABEL[m][1]}</small></button>`).join('');
+  const lay = $('layout'), top = lay.scrollTop;
+  lay.innerHTML = layoutHTML(); lay.scrollTop = top;
+  const bn = $('banner');
+  bn.className = S.banner ? S.banner.kind : '';
+  bn.textContent = S.banner ? S.banner.text : S.spinning ? 'The ball is spinning.' : 'Place your bets, then Spin.';
+  $('hintrow').className = st.showOptimal ? '' : 'off';
+  $('bHint').disabled = S.busy;
+  $('hinttxt').textContent = S.hint ? S.hint.text : '';
+  $('bar').innerHTML = barHTML();
+}
+
+/* ----- dialogs and sheets ----- */
+function confirmDialog(text, yes, no) {
+  return new Promise(res => {
+    const d = $('dlg');
+    d.innerHTML = `<div class="box"><p>${esc(text)}</p><div class="row"><button class="btn" data-v="0">${esc(no)}</button><button class="btn gold" data-v="1">${esc(yes)}</button></div></div>`;
+    d.hidden = false;
+    d.onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; d.hidden = true; d.onclick = null; res(t.dataset.v === '1'); };
+  });
+}
+const closeBtn = '<button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+function openSheet(html) { const s = $('sheet'); s.innerHTML = html; s.hidden = false; s.scrollTop = 0; }
+function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; sheetKind = null; }
+let sheetKind = null, statsTab = 'session';
+
+const SETTINGS_UI = [
+  { k: 'wheel', label: 'Wheel', opts: [['european', 'Single zero'], ['american', 'Double zero']], sub: () => 'Changing the wheel returns any bets on the table.' },
+  { k: 'partage', label: 'Even-money bets when a zero wins', opts: [[false, 'Lose all'], [true, 'La partage: lose half']], sub: () => 'La partage is common on single-zero tables in France; double-zero tables in Atlantic City call it surrender.' },
+  { k: 'min', label: 'Table minimum', opts: [100, 500, 2500].map(v => [v, money(v)]), sub: () => `Outside bets start at the minimum; inside bets take any chip. Each bet is limited to ${money(S.settings.min * 50)}.` },
+  { k: 'start', label: 'Starting balance', opts: [50000, 100000, 250000, 500000].map(v => [v, money(v)]) },
+  { k: 'showOptimal', label: 'Show optimal button', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'pauseMistakes', label: 'Pause on mistakes', opts: [[false, 'Off'], [true, 'On']] },
+  { k: 'vibrate', label: 'Vibrate on mistake', opts: [[true, 'On'], [false, 'Off']] },
+  { k: 'speed', label: 'Spin speed', opts: [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']] }
+];
+
+function rulesHTML() {
+  const st = S.settings, am = st.wheel === 'american', W = pocketsOf(st.wheel).length, cat = catalogue(st.wheel);
+  const row = (key, label, numbers) => { const d = defOf(key, st);
+    return `<tr><td>${esc(label)}</td><td>${numbers || d.nums.length}</td><td>${d.pay}:1</td><td class="nw">${d.nums.length} in ${W}</td><td class="${edgeCls(d.edge, st)}">${pct(d.edge)}</td></tr>`; };
+  return `<div class="set"><h3>How a spin works</h3>
+    <p>Put chips on the layout, then spin. The ball lands in one of ${W} pockets: 1 to 36, red or black, and the green ${am ? '0 and 00' : '0'}. Winning bets are paid and their stake comes back; then every bet comes down. <b>Rebet</b> puts the same bets down again.</p>
+    <p><b>Inside bets</b> go on the numbers. Choose the type above the layout: Straight is one number; Split, Corner and Line take two taps (a number, then a highlighted neighbour); Street takes one tap anywhere in a row. The trio${am ? 's and the top line' : 's and first four'} are on the left. <b>Outside bets</b> (red, odd, dozens, columns…) are around the edge.</p></div>
+    <div class="set"><h3>Why every bet costs the same</h3>
+    <p>Payouts are set as if the wheel had only the 36 numbers: a bet on <i>n</i> numbers pays 36/<i>n</i> − 1 to 1. The green pocket${am ? 's are' : ' is'} the casino's share: ${am ? '2 in 38, or 5.26%' : '1 in 37, or 2.70%'} of every bet, whichever bet it is.${am ? ' The one exception is the top line, which pays 6:1 where 36/5 − 1 would be 6.2:1, so it costs 7.89%.' : ''}</p>
+    <p>With <b>la partage</b>, an even-money bet gets half back when a zero wins, which halves its cost to ${pct(defOf('red', { ...st, partage: true }).edge)}.</p></div>
+    <div class="set"><h3>Optimal play</h3><p>Choose a single-zero wheel if you can, and with la partage stick to even-money bets. Otherwise the choice between bets changes only the swing (how often you win and by how much), not what the game costs you. Each spin is independent: no streak makes a number due or hot, and no system (doubling up after a loss, following patterns) changes the edge. Betting more only makes the expected loss bigger.</p></div>
+    <div class="set"><h3>Payouts and house edge</h3><table class="t"><tr><th>Bet</th><th>Covers</th><th>Pays</th><th>Wins</th><th>Edge</th></tr>
+    ${row('n-17', 'Straight')}${row('sp-17-20', 'Split')}${row('st-13', 'Street')}${row('tr-0-1-2', 'Trio')}${row('co-17', 'Corner')}
+    ${am ? row('tl', 'Top line') : row('f4', 'First four')}${row('ln-13', 'Six line')}${row('d1', 'Dozen or column')}${row('red', 'Red, black, odd, even, low, high')}</table>
+    <div class="sub">Wheel order (clockwise from ${am ? '0' : 'zero'}): ${WHEEL[st.wheel].map(lab).join(' ')}. ${cat.size} different bets are possible on this layout.</div></div>`;
+}
+
+function settingsHTML() {
+  const rows = SETTINGS_UI.map((u, ui) => {
+    const cur = S.settings[u.k];
+    return `<div class="set"><h3>${u.label}</h3><div class="seg">` +
+      u.opts.map((o, oi) => `<button data-set="${ui}" data-opt="${oi}" class="${o[0] === cur ? 'on' : ''}">${o[1]}</button>`).join('') + '</div>' +
+      (u.sub ? `<div class="sub">${u.sub()}</div>` : '') + '</div>';
+  }).join('');
+  return `<div class="shead"><h2>Settings and rules</h2>${closeBtn}</div><div class="sbody">${rows}${rulesHTML()}</div>`;
+}
+
+// Take every bet back without grading changes (used when the table itself changes).
+function returnBets() { S.balance += onTable(); S.bets = {}; S.pending = []; S.gradedNow = new Set(); S.anchor = null; }
+
+async function setSetting(k, v) {
+  if (S.settings[k] === v || S.busy) return;
+  S.settings[k] = v;
+  if (k === 'wheel') { returnBets(); S.hist = []; S.last = null; S.lastBets = null; S.angle = 0; }
+  if (k === 'min') { returnBets(); }
+  if (k === 'start' && await confirmDialog(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}? Bets on the table are returned.`, 'Reset bankroll', 'Keep ' + money(S.balance))) {
+    returnBets(); S.balance = v;
+  }
+  S.hint = null; S.banner = null;
+  Store.save(); render();
+  if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
+}
+
+function statsHTML() {
+  const st = S[statsTab];
+  const pc = (ok, n) => n ? (100 * ok / n).toFixed(1) + '%' : '—';
+  const cats = GROUPS.map(g => `<dt>${GROUP_LABEL[g]}</dt><dd>${st.cats[g].n}</dd>`).join('');
+  const log = S.log.length
+    ? `<ul class="log">${S.log.map(m => `<li>${esc(m.label)} (${pct(m.edge)} edge)<small>${new Date(m.t).toLocaleString()}</small></li>`).join('')}</ul>`
+    : '<div class="sub">No mistakes logged.</div>';
+  const W = pocketsOf(S.settings.wheel).length, h = S.hist;
+  const share = f => h.length ? `${h.filter(f).length} of ${h.length}` : '—';
+  return `<div class="shead"><h2>Stats</h2>${closeBtn}</div><div class="sbody">
+    <div class="seg" style="margin-bottom:10px"><button data-tab="session" class="${statsTab === 'session' ? 'on' : ''}">Session</button><button data-tab="lifetime" class="${statsTab === 'lifetime' ? 'on' : ''}">Lifetime</button></div>
+    <div class="set"><h3>Bet choices</h3><dl class="kv"><dt>Bets graded</dt><dd>${st.graded}</dd><dt>Optimal</dt><dd>${pc(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Each bet spot is graded once per spin. Hinted bets are left out.</div></div>
+    <div class="set"><h3>Bets made, by type</h3><dl class="kv">${cats}</dl></div>
+    <div class="set"><h3>Bankroll</h3><dl class="kv"><dt>Balance</dt><dd>${money(S.balance)}</dd><dt>Spins</dt><dd>${st.spins}</dd><dt>Money bet</dt><dd>${money(st.wagered)}</dd><dt>Expected result</dt><dd>${money(-st.expected, true)}</dd><dt>Actual result</dt><dd>${money(st.net, true)}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl>
+    <div class="sub">Expected result is the house edge of each bet times the money it risked. Over many spins your actual result tends toward it.</div></div>
+    <div class="set"><h3>Last ${h.length || ''} spins</h3><dl class="kv"><dt>Red</dt><dd>${share(p => colorOf(p) === 'red')}</dd><dt>Black</dt><dd>${share(p => colorOf(p) === 'black')}</dd><dt>Zero</dt><dd>${share(p => !isNum(p))}</dd></dl>
+    <div class="sub">Expect about 18 in ${W} red, 18 in ${W} black and ${W - 36} in ${W} zero, with plenty of streaks along the way. Short runs prove nothing about the next spin.</div></div>
+    <div class="set"><h3>Higher-edge bets, last ${LOG_MAX}</h3>${log}</div>
+    <div class="set"><div class="row" style="height:48px"><button class="btn" data-resetstats>Reset stats</button></div></div></div>`;
+}
+
+function testHTML(res) {
+  const rows = res.rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.name)}</td><td>${esc(r.got)}${r.ok ? '' : ` <span class="fail">(want ${esc(r.want)})</span>`}</td><td class="${r.ok ? 'pass' : 'fail'}">${r.ok ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+  const passed = res.rows.filter(r => r.ok).length;
+  return `<div class="shead"><h2>Self-test</h2>${closeBtn}</div><div class="sbody">
+    <div id="testResult" class="verdict ${res.pass ? 'pass' : 'fail'}">${res.pass ? 'PASS' : 'FAIL'}: ${passed} of ${res.rows.length} cases</div>
+    <table class="t"><tr><th>#</th><th>Case</th><th>Result</th><th></th></tr>${rows}</table></div>`;
+}
+
+function wire() {
+  $('bar').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return;
+    if (t.dataset.chip) return selectChip(+t.dataset.chip);
+    const a = t.dataset.act;
+    if (a === 'spin') spin(); else if (a === 'undo') undo(); else if (a === 'clear') clearBets(); else if (a === 'rebet') rebet(); else if (a === 'rebuy') rebuy(); else if (a === 'gotit') gotIt();
+  });
+  $('layout').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.num) tapNumber(+t.dataset.num); else if (t.dataset.bet) placeBet(t.dataset.bet);
+  });
+  $('modes').addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) setMode(t.dataset.mode); });
+  $('bHint').addEventListener('click', showHint);
+  $('bSet').addEventListener('click', () => { sheetKind = 'settings'; openSheet(settingsHTML()); });
+  $('bStats').addEventListener('click', () => { sheetKind = 'stats'; openSheet(statsHTML()); });
+  $('sheet').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if ('close' in t.dataset) return closeSheet();
+    if (t.dataset.set) { const u = SETTINGS_UI[+t.dataset.set]; return setSetting(u.k, u.opts[+t.dataset.opt][0]); }
+    if (t.dataset.tab) { statsTab = t.dataset.tab; $('sheet').innerHTML = statsHTML(); return; }
+    if ('resetstats' in t.dataset && await confirmDialog('Reset all stats and the mistake log? Your balance and bets are kept.', 'Reset stats', 'Cancel')) {
+      S.session = newStats(); S.lifetime = newStats(); S.log = []; Store.save(); $('sheet').innerHTML = statsHTML();
+    }
+  });
+}
+
+function boot() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('seed')) Rng.seed(q.get('seed'));
+  Store.load();
+  render = uiRender;
+  wire();
+  uiRender();
+  if (q.has('test')) {
+    const res = selfTest();
+    document.title = (res.pass ? 'PASS' : 'FAIL') + ' · Roulette Trainer';
+    sheetKind = 'test'; openSheet(testHTML(res));
+  }
+}
+
+globalThis.ROULETTE = { DZ, WHEEL, RED, MODES, CHIPS, Rng, S, Store, lab, colorOf, pocketsOf, catalogue, defOf, edgeOf, edgeRange, bestEdge, resolveSpin, netOf, canPlace, pairKey, partners,
+  judge, advise, streakNote, chipPos, selfTest, selectChip, setMode, tapNumber, placeBet, undo, clearBets, rebet, rebuy, spin, showHint, gotIt, setSetting, onTable, money, newStats,
+  headless() { sleep = () => Promise.resolve(); } };
+if (typeof document !== 'undefined') boot();
+</script>
+</body>
+</html>

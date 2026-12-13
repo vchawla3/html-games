@@ -1,6 +1,6 @@
 # html-games
 
-Small browser games for learning and practicing blackjack, craps and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
+Small browser games for learning and practicing blackjack, craps, roulette and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
 
 Every game grades your decisions and has an **Optimal?** button that shows the best move and why. Each one is a single HTML file with no ads, no tracking and no network access, so it also works offline, or as a copy saved to your device. Play money only. These rules are the repository's mandate; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -9,6 +9,7 @@ Every game grades your decisions and has an **Optimal?** button that shows the b
 | Blackjack Trainer | Basic strategy (S17 and H17, 4 to 8 decks), graded on every decision | [play](https://vchawla3.github.io/html-games/blackjack/) · [self-test](https://vchawla3.github.io/html-games/blackjack/?test) | `blackjack/` |
 | Three Card Poker Trainer | When to play or fold (Q-6-4), with the exact expected value of both choices | [play](https://vchawla3.github.io/html-games/three-card-poker/) · [self-test](https://vchawla3.github.io/html-games/three-card-poker/?test) | `three-card-poker/` |
 | Craps Trainer | The layout, payouts and house edge of every bet; line bets with full odds | [play](https://vchawla3.github.io/html-games/craps/) · [self-test](https://vchawla3.github.io/html-games/craps/?test) | `craps/` |
+| Roulette Trainer | Single- and double-zero roulette: every bet's payout, odds and house edge, la partage, and the gambler's fallacy | [play](https://vchawla3.github.io/html-games/roulette/) · [self-test](https://vchawla3.github.io/html-games/roulette/?test) | `roulette/` |
 | Texas Hold'em Trainer | No-limit hold'em against 1 to 5 computer players, coached on position, equity and pot odds | [play](https://vchawla3.github.io/html-games/holdem/) · [self-test](https://vchawla3.github.io/html-games/holdem/?test) | `holdem/` |
 
 Append `?test` to any game's URL to run its self-test in your browser, or `?seed=anything` for reproducible deals and rolls.
@@ -18,6 +19,7 @@ Append `?test` to any game's URL to run its self-test in your browser, or `?seed
 - **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
 - **Three Card Poker**: the coach computes the exact expected value of Play and Fold over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
 - **Craps**: each bet you place is graded by its house edge. Pass, Don't Pass, Come, Don't Come and odds are optimal; everything else costs more. The hint tells you what to bet next, such as how much odds you can still take. The tests compute every bet's edge exactly through the game's own payout code.
+- **Roulette**: each bet is graded by its house edge against the cheapest bet on the table. On a single-zero wheel every bet costs 2.70%, so all are optimal and the coach explains the trade-off in swing; with la partage only even-money bets (1.35%) are optimal; on a double-zero wheel the top line (7.89%) is the one to avoid. Betting on a colour after a streak gets a note on the gambler's fallacy. The tests check every bet's edge by running each pocket through the game's own payout code.
 - **Texas Hold'em**: there is no single optimal strategy against unknown opponents, so the coach says what it uses. Preflop, it uses a position-based chart over a ranking of all 169 starting hands; after the flop, it compares your equity (by simulation against the hands each opponent likely holds, given their preflop action) with the pot odds. Close spots accept either choice.
 
 ## Layout
@@ -43,6 +45,9 @@ three-card-poker/
 craps/
   index.html                the game
   tests/                    exact house edge of every bet, rule scenarios, coaching, simulation
+roulette/
+  index.html                the game
+  tests/                    bet catalogue, exact edge of every bet, two-tap inside bets, coaching, simulation
 holdem/
   index.html                the game
   tests/                    evaluator, equity, side pots, betting rules, coach, simulated sessions
