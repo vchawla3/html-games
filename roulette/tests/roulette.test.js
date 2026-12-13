@@ -195,6 +195,13 @@ test('placement: minimums, maximum, undo, clear, rebet and rebuy', async () => {
   S.balance = 300; S.bets = { 'n-4': 100 }; R.rebuy(); assert.equal(S.balance, 300, 'no rebuy with money on the table');
   // Bets restored from a saved game have no undo entries; Clear still returns them.
   S.bets = { red: 500 }; S.pending = []; R.clearBets(); assert.equal(S.balance, 800);
+  S.balance = 100000;
+  // Chips over the table maximum for one bet, or over the balance, cannot be selected.
+  const was = S.chip; R.selectChip(50000); assert.equal(S.chip, was, '$500 is over the $250 maximum');
+  S.settings.min = 100; S.chip = 10000; await R.setSetting('min', 500); assert.equal(S.chip, 10000);
+  S.chip = 10000; S.settings.min = 500; await R.setSetting('min', 100); assert.equal(S.chip, 2500, 'the selected chip drops to the largest that fits under $50');
+  S.settings.min = 500; S.chip = 10000;
+  const bal = S.balance; S.balance = 400; R.selectChip(500); assert.equal(S.chip, 10000, 'no chip larger than the balance'); S.balance = bal;
 });
 
 test('a session with rigged spins moves money exactly', async () => {

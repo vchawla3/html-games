@@ -390,7 +390,9 @@ let sleep = ms => new Promise(r => setTimeout(r, ms));
 const onTable = () => Object.values(S.bets).reduce((a, v) => a + v, 0);
 const say = text => { S.banner = { kind: '', text }; render(); return false; };
 
-function selectChip(v) { if (CHIPS.includes(v)) { S.chip = v; render(); } }
+// A chip can be used if it fits under the table maximum for one bet and within the balance.
+const chipFits = v => v <= S.settings.min * 50 && v <= S.balance;
+function selectChip(v) { if (CHIPS.includes(v) && chipFits(v)) { S.chip = v; render(); } }
 function setMode(m) {
   if (!MODES.includes(m) || S.busy) return;
   S.mode = m; S.anchor = null;
@@ -644,10 +646,10 @@ function rollMsgHTML() {
   // Biggest wins first; the rest are summed up so the line stays short.
   const parts = [...L.events].sort((a, b) => netOf(b) - netOf(a)).map(e => {
     const name = esc(cat.get(e.key).short), n = netOf(e);
-    return e.result === 'win' ? `<span class="w">${name} +${money(n).slice(1)}</span>` : `<span class="l">${name} −${money(-n).slice(1)}${e.result === 'half' ? ' (half back)' : ''}</span>`;
+    return e.result === 'win' ? `<span class="w">${name} ${money(n, true)}</span>` : `<span class="l">${name} −${money(-n)}${e.result === 'half' ? ' (half back)' : ''}</span>`;
   });
   const shown = parts.length > 3 ? [...parts.slice(0, 2), `<span>${parts.length - 2} more</span>`] : parts;
-  const net = L.events.length ? ` · <b class="${L.net > 0 ? 'w' : L.net < 0 ? 'l' : ''}">${L.net ? money(L.net, true) : 'even'}</b>` : '';
+  const net = L.events.length ? ` · <b class="${L.net > 0 ? 'w' : L.net < 0 ? 'l' : ''}">${L.net ? money(L.net, true) : 'net $0'}</b>` : '';
   return `<span>${what}</span>${net}<br>${shown.length ? shown.join(' · ') : 'No bets this spin.'}`;
 }
 
@@ -656,7 +658,7 @@ function barHTML() {
   const ring = k => S.hint && S.hint.key === k ? ' ring' : '';
   if (S.balance < S.settings.min && onTable() === 0)
     return `<div class="row"><div class="note">Balance is below the ${money(S.settings.min)} minimum.</div></div><div class="row"><button class="btn gold${ring('rebuy')}" data-act="rebuy">Rebuy ${money(S.settings.start)}</button></div>`;
-  const chips = CHIPS.map(v => `<button class="chip${S.chip === v ? ' on' : ''}" data-chip="${v}" aria-pressed="${S.chip === v}">${money(v)}</button>`).join('');
+  const chips = CHIPS.map(v => `<button class="chip${S.chip === v ? ' on' : ''}" data-chip="${v}" aria-pressed="${S.chip === v}"${chipFits(v) ? '' : ' disabled'}>${money(v)}</button>`).join('');
   const off = c => c ? '' : ' disabled';
   return `<div class="row">${chips}</div><div class="row"><button class="btn" data-act="undo"${off(S.pending.length && !S.busy)}>Undo</button>` +
     `<button class="btn" data-act="clear"${off(onTable() && !S.busy)}>Clear</button>` +
@@ -751,7 +753,7 @@ async function setSetting(k, v) {
   if (S.settings[k] === v || S.busy) return;
   S.settings[k] = v;
   if (k === 'wheel') { returnBets(); S.hist = []; S.last = null; S.lastBets = null; S.angle = 0; }
-  if (k === 'min') { returnBets(); }
+  if (k === 'min') { returnBets(); if (S.chip > v * 50) S.chip = Math.max(...CHIPS.filter(c => c <= v * 50)); }
   if (k === 'start' && await confirmDialog(`Starting balance is now ${money(v)}. Reset your bankroll to ${money(v)}? Bets on the table are returned.`, 'Reset bankroll', 'Keep ' + money(S.balance))) {
     returnBets(); S.balance = v;
   }
@@ -771,7 +773,7 @@ function statsHTML() {
   const share = f => h.length ? `${h.filter(f).length} of ${h.length}` : '—';
   return `<div class="shead"><h2>Stats</h2>${closeBtn}</div><div class="sbody">
     <div class="seg" style="margin-bottom:10px"><button data-tab="session" class="${statsTab === 'session' ? 'on' : ''}">Session</button><button data-tab="lifetime" class="${statsTab === 'lifetime' ? 'on' : ''}">Lifetime</button></div>
-    <div class="set"><h3>Bet choices</h3><dl class="kv"><dt>Bets graded</dt><dd>${st.graded}</dd><dt>Optimal</dt><dd>${pc(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Each bet spot is graded once per spin. Hinted bets are left out.</div></div>
+    <div class="set"><h3>Bet choices</h3><dl class="kv"><dt>Bets graded</dt><dd>${st.graded}</dd><dt>Optimal</dt><dd>${pc(st.optimal, st.graded)}</dd><dt>Current streak</dt><dd>${st.streak}</dd><dt>Best streak</dt><dd>${st.best}</dd><dt>Hints used</dt><dd>${st.hints}</dd></dl><div class="sub">Each bet spot is graded once per spin. Hinted bets, and bets taken back with Undo or Clear before the spin, are not counted.</div></div>
     <div class="set"><h3>Bets made, by type</h3><dl class="kv">${cats}</dl></div>
     <div class="set"><h3>Bankroll</h3><dl class="kv"><dt>Balance</dt><dd>${money(S.balance)}</dd><dt>Spins</dt><dd>${st.spins}</dd><dt>Money bet</dt><dd>${money(st.wagered)}</dd><dt>Expected result</dt><dd>${money(-st.expected, true)}</dd><dt>Actual result</dt><dd>${money(st.net, true)}</dd><dt>Rebuys</dt><dd>${st.rebuys}</dd></dl>
     <div class="sub">Expected result is the house edge of each bet times the money it risked. Over many spins your actual result tends toward it.</div></div>
