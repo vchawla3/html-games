@@ -12,7 +12,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { ROOT } = require('./helpers/load-game');
 
-const GAMES = ['blackjack', 'three-card-poker', 'baccarat', 'craps', 'holdem'];
+const GAMES = ['blackjack', 'three-card-poker', 'baccarat', 'craps', 'roulette', 'holdem'];
 let server, base, browser;
 
 test.before(async () => {
@@ -170,6 +170,43 @@ test('craps: line bet, odds from the hint, rolls', async () => {
   assert.equal(s.bal + s.on, 100000 + s.net);
   await page.click('#bSet');
   assert.match(await page.textContent('#sheet'), /House edge|house edge/);
+  await done();
+});
+
+test('roulette: outside and two-tap inside bets, hints, spins', async () => {
+  const { page, done } = await open('roulette/?seed=browser');
+  await page.evaluate(() => ROULETTE.headless());
+  await page.click('[data-bet="red"]');
+  assert.match(await page.textContent('#banner'), /^Optimal/);
+  await page.click('[data-mode="split"]');
+  await page.click('[data-num="17"]');
+  assert.equal(await page.locator('.cell.partner').count(), 4);
+  await page.click('[data-num="20"]');
+  assert.equal(await page.locator('.mk').count(), 1, 'the split chip is drawn on the line');
+  await page.click('[data-act="spin"]');
+  await page.waitForFunction(() => !ROULETTE.S.busy);
+  assert.match(await page.textContent('#pocket'), /^(\d+|00)$/);
+  for (let i = 0; i < 8; i++) {
+    await page.click('#bHint');
+    const key = await page.evaluate(() => ROULETTE.S.hint.key);
+    if (key === 'spin') await page.click('[data-act="spin"]');
+    else if (key === 'rebuy') await page.click('[data-act="rebuy"]');
+    else await page.click(`[data-bet="${key}"]`);
+    await page.waitForFunction(() => !ROULETTE.S.busy);
+  }
+  await page.click('[data-act="rebet"]');
+  assert.ok(await page.evaluate(() => ROULETTE.onTable()) > 0);
+  // La partage makes straight-up bets cost more than even-money ones.
+  await page.click('#bSet');
+  await page.click('#sheet [data-set="1"][data-opt="1"]');
+  assert.match(await page.textContent('#sheet'), /la partage/);
+  await page.click('#sheet [data-close]');
+  await page.click('[data-mode="straight"]');
+  await page.click('[data-num="7"]');
+  assert.match(await page.textContent('#banner'), /^Not optimal/);
+  const s = await page.evaluate(() => ({ spins: ROULETTE.S.session.spins, bal: ROULETTE.S.balance, on: ROULETTE.onTable(), net: ROULETTE.S.session.net }));
+  assert.ok(s.spins > 0);
+  assert.equal(s.bal + s.on, 100000 + s.net);
   await done();
 });
 
