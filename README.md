@@ -1,6 +1,6 @@
 # html-games
 
-Small browser games for learning and practicing blackjack, craps and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
+Small browser games for learning and practicing blackjack, baccarat, craps and poker, published with GitHub Pages at https://vchawla3.github.io/html-games/
 
 Every game grades your decisions and has an **Optimal?** button that shows the best move and why. Each one is a single HTML file with no ads, no tracking and no network access, so it also works offline, or as a copy saved to your device. Play money only. These rules are the repository's mandate; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -8,6 +8,7 @@ Every game grades your decisions and has an **Optimal?** button that shows the b
 | --- | --- | --- | --- |
 | Blackjack Trainer | Basic strategy (S17 and H17, 4 to 8 decks), graded on every decision | [play](https://vchawla3.github.io/html-games/blackjack/) · [self-test](https://vchawla3.github.io/html-games/blackjack/?test) | `blackjack/` |
 | Three Card Poker Trainer | When to play or fold (Q-6-4), with the exact expected value of both choices | [play](https://vchawla3.github.io/html-games/three-card-poker/) · [self-test](https://vchawla3.github.io/html-games/three-card-poker/?test) | `three-card-poker/` |
+| Baccarat Trainer | The lowest-edge bet for the table's rules (6 or 8 decks, commission or not, Tie 8:1 or 9:1) and the third-card drawing rules | [play](https://vchawla3.github.io/html-games/baccarat/) · [self-test](https://vchawla3.github.io/html-games/baccarat/?test) | `baccarat/` |
 | Craps Trainer | The layout, payouts and house edge of every bet; line bets with full odds | [play](https://vchawla3.github.io/html-games/craps/) · [self-test](https://vchawla3.github.io/html-games/craps/?test) | `craps/` |
 | Texas Hold'em Trainer | No-limit hold'em against 1 to 5 computer players, coached on position, equity and pot odds | [play](https://vchawla3.github.io/html-games/holdem/) · [self-test](https://vchawla3.github.io/html-games/holdem/?test) | `holdem/` |
 
@@ -17,6 +18,7 @@ Append `?test` to any game's URL to run its self-test in your browser, or `?seed
 
 - **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
 - **Three Card Poker**: the coach computes the exact expected value of Play and Fold over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
+- **Baccarat**: the player never makes a playing decision, so the coach grades two things. Each bet is graded by its exact house edge, computed in the page by enumerating every way the shoe can deal a hand: Banker is best with a 5% commission, Player is best at a no-commission table. With "Call the third-card draws" on, you also say whether Player and Banker draw, graded against the drawing chart. The tests prove the drawing rules against the printed chart and the edges against the published figures (Banker 1.06%, Player 1.24%, Tie 14.36% with 8 decks).
 - **Craps**: each bet you place is graded by its house edge. Pass, Don't Pass, Come, Don't Come and odds are optimal; everything else costs more. The hint tells you what to bet next, such as how much odds you can still take. The tests compute every bet's edge exactly through the game's own payout code.
 - **Texas Hold'em**: there is no single optimal strategy against unknown opponents, so the coach says what it uses. Preflop, it uses a position-based chart over a ranking of all 169 starting hands; after the flop, it compares your equity (by simulation against the hands each opponent likely holds, given their preflop action) with the pot odds. Close spots accept either choice.
 
@@ -40,6 +42,9 @@ blackjack/
 three-card-poker/
   index.html                the game
   tests/                    ranking, payouts, exhaustive strategy proof, simulation
+baccarat/
+  index.html                the game
+  tests/                    drawing chart, exact odds and edges, payouts, grading, simulation
 craps/
   index.html                the game
   tests/                    exact house edge of every bet, rule scenarios, coaching, simulation
