@@ -12,7 +12,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { ROOT } = require('./helpers/load-game');
 
-const GAMES = ['blackjack', 'three-card-poker', 'craps', 'roulette', 'holdem'];
+const GAMES = ['blackjack', 'three-card-poker', 'baccarat', 'craps', 'roulette', 'holdem'];
 let server, base, browser;
 
 test.before(async () => {
@@ -121,6 +121,32 @@ test('three card poker: bet, look, play or fold', async () => {
     assert.match(await page.textContent('#dealer .total'), /high|Pair|Flush|Straight|Three/);
   }
   assert.equal(await page.evaluate(() => TCP.S.session.rounds), 5);
+  await done();
+});
+
+test('baccarat: bet from the hint, call the draws', async () => {
+  const { page, done } = await open('baccarat/?seed=browser');
+  await page.evaluate(() => BACCARAT.headless());
+  await page.click('#bHint');
+  assert.match(await page.textContent('#hinttxt'), /Banker alone/);
+  await page.click('.spot.ring');
+  await page.click('[data-chip]');
+  for (let round = 0; round < 5; round++) {
+    await page.click('[data-act="deal"]');               // bets carry over between rounds
+    assert.match(await page.textContent('#banner'), /^Optimal/);
+    for (let guard = 0; guard < 3; guard++) {
+      await page.waitForFunction(() => !BACCARAT.S.busy);
+      if (await page.evaluate(() => BACCARAT.S.phase) === 'bet') break;
+      await page.click('#bHint');
+      const a = await page.evaluate(() => BACCARAT.S.hint.action);
+      await page.click(`[data-act="${a}"]`);
+    }
+    await page.waitForSelector('[data-act="deal"]');
+    assert.match(await page.textContent('#result'), /wins|Tie/);
+  }
+  assert.equal(await page.evaluate(() => BACCARAT.S.session.rounds), 5);
+  await page.click('#bSet');
+  assert.match(await page.textContent('#sheet'), /Drawing rules/);
   await done();
 });
 
