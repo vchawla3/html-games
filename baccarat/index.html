@@ -199,7 +199,7 @@ function bankerRule(bt, p3) {
   }
   const draw = bankerDraws(bt, p3);
   return { action: draw ? 'draw' : 'stand', short: BANKER_SHORT[bt],
-    reason: `Banker has ${bt}; Player’s third card counts ${p3}. ${BANKER_SHORT[bt]}${bt >= 3 && bt <= 6 ? ', otherwise stands' : ''}.` };
+    reason: `Banker has ${bt}; Player’s third card counts ${p3}. ${BANKER_SHORT[bt]}${bt >= 4 && bt <= 6 ? ', otherwise stands' : ''}.` };
 }
 
 // Deal a whole hand from an ordered list of cards (Player, Banker, Player, Banker, then third cards as the rules require).
@@ -559,7 +559,7 @@ function renderTable() {
 }
 
 function renderSpots() {
-  const r = S.result, betting = S.phase === 'bet' && !S.busy, rules = r ? S.rules : rulesOf(S.settings);
+  const r = S.result, betting = S.phase === 'bet' && !S.busy, rules = S.phase === 'bet' ? rulesOf(S.settings) : S.rules;
   const pays = { player: '1:1', banker: rules.banker === 'nocomm' ? '1:1, 6 pays ½' : '0.95:1', tie: rules.tie + ':1', ppair: PAIR_PAY + ':1', bpair: PAIR_PAY + ':1' };
   $('spots').innerHTML = SPOTS.map(k => {
     const amt = r ? r.bets[k] : S.bets[k];
@@ -581,7 +581,7 @@ function barHTML() {
   const on = (S.phase === 'pcall' || S.phase === 'bcall') && !S.busy;
   const who = S.phase === 'bcall' ? 'Banker' : 'Player';
   const q = S.phase === 'pcall' ? `Player has ${total(S.player)}, Banker ${total(S.banker)}. Does Player draw?`
-    : S.phase === 'bcall' ? `Banker has ${total(S.banker)}; ${S.player.length === 3 ? `Player drew a ${valueOf(S.player[2])}` : 'Player stood'}. Does Banker draw?`
+    : S.phase === 'bcall' ? `Banker has ${total(S.banker)}; ${S.player.length === 3 ? `Player’s third card counts ${valueOf(S.player[2])}` : 'Player stood'}. Does Banker draw?`
     : 'Dealing…';
   return `<div class="row"><div class="note">${esc(q)}</div></div><div class="row">${btn('stand', who + ' stands', on)}${btn('draw', who + ' draws', on, 'pri')}</div>`;
 }
@@ -676,7 +676,11 @@ async function setSetting(k, v) {
     if (reset) { if (inHand()) S.pendingReset = true; else resetBankroll(); }
   }
   if (k === 'min') { if (inHand()) S.pendingMin = true; else clearBets(); }
+  // A showing bet hint follows the new rules (without commission the best bet moves from Banker to Player).
+  if (S.hint && S.phase === 'bet' && ['decks', 'banker', 'tie'].includes(k)) { const a = betAdvice(rulesOf(S.settings)); S.hint = { spot: a.spot, reason: a.reason }; }
   Store.save(); render();
+  // Turning the draw calls off while one is pending lets the dealer finish the hand, ungraded.
+  if (k === 'callDraws' && !v && (S.phase === 'pcall' || S.phase === 'bcall') && !S.busy) { S.busy = true; S.hint = null; await run(); }
   if (sheetKind === 'settings') $('sheet').innerHTML = settingsHTML();
 }
 

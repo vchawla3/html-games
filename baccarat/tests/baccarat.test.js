@@ -300,6 +300,41 @@ test('hints: the bet hint and the draw hint, never counted', async () => {
   assert.equal(S.session.hints, 2);
 });
 
+test('review fixes: the hint follows rule changes, calls can be turned off mid-hand', async () => {
+  const S = await newSession('review');
+  // A bet hint shown at a commission table moves to Player when commission is switched off, and back.
+  B.showHint();
+  assert.equal(S.hint.spot, 'banker');
+  await B.setSetting('banker', 'nocomm');
+  assert.equal(S.hint.spot, 'player');
+  assert.match(S.hint.reason, /^Bet Player alone/);
+  B.selectSpot('player'); B.addChip(1000);
+  await B.deal();
+  assert.match(S.banner.text, /^Optimal: Player/, 'following the hint is graded optimal');
+  while (S.phase !== 'bet') await B.call(B.ruleFor(S.phase === 'pcall' ? 'player' : 'banker').action);
+  await B.setSetting('banker', 'commission');
+  B.showHint(); assert.equal(S.hint.spot, 'banker');
+  await B.setSetting('decks', 6);
+  assert.equal(S.hint.spot, 'banker'); assert.match(S.hint.reason, /1\.06%/);
+  await B.setSetting('decks', 8);
+
+  // The Banker 3 reason does not tack "otherwise stands" onto "unless".
+  assert.doesNotMatch(B.bankerRule(3, 8).reason, /otherwise/);
+  assert.match(B.bankerRule(4, 1).reason, /otherwise stands/);
+
+  // Turning the calls off while one is pending finishes the hand without grading it.
+  B.clearBet(); B.selectSpot('banker'); B.addChip(1000);
+  await B.deal();
+  assert.equal(S.phase, 'pcall');
+  const graded = S.session.graded;
+  await B.setSetting('callDraws', false);
+  assert.equal(S.phase, 'bet');
+  assert.equal(S.session.graded, graded, 'the skipped calls are not graded');
+  const h = B.playOut([S.player[0], S.banker[0], S.player[1], S.banker[1], ...S.player.slice(2), ...S.banker.slice(2)]);
+  assert.deepEqual(h.player, S.player); assert.deepEqual(h.banker, S.banker);
+  S.settings.callDraws = true;
+});
+
 test('pause on mistakes waits for Got it', async () => {
   const S = await newSession('pause', { pauseMistakes: true });
   B.selectSpot('player'); B.addChip(1000);
