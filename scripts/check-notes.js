@@ -50,7 +50,7 @@ for (const chart of ['S17', 'H17']) {
 
 // 2. Every reachable hand in every context.
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-const ctxs = [{}, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
+const ctxs = [{}, { surrender: false }, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
 const hands = [];
 for (let a = 0; a < 10; a++) for (let b = a; b < 10; b++) { hands.push([ranks[a], ranks[b]]); for (let c = b; c < 10; c++) hands.push([ranks[a], ranks[b], ranks[c]]); }
 let lookups = 0;
@@ -70,7 +70,7 @@ const unused = BJ.Notes.list.map(n => n.id).filter(id => !used.has(id));
 if (process.argv.includes('--list')) console.log(['cell\tup\tlabel\taction\tnote\tlink', ...listing].join('\n'));
 console.log(`cells: ${cells} (${cells / 2} per chart, S17 and H17), each with a note matching the recommended action`);
 console.log(`links: ${exact} exact hand+upcard pages, ${perHand} one-per-hand pages, ${fallback} fall back to /hands`);
-console.log(`every 2- and 3-card hand in 5 contexts: ${lookups} lookups`);
+console.log(`every 2- and 3-card hand in ${ctxs.length} contexts: ${lookups} lookups`);
 if (unused.length) problems.push('notes never used: ' + unused.join(', '));
 if (problems.length) { console.log(`FAIL: ${problems.length} problems\n  ` + problems.slice(0, 40).join('\n  ')); process.exit(1); }
 console.log(`PASS: ${BJ.Notes.list.length} notes, all used; every note matches the recommended action and every link matches the link check`);

@@ -108,6 +108,10 @@ test('blackjack: Why? explains each decision and links to bjtheorem.com in a new
   const { page, done } = await open('blackjack/?seed=why', { width: 360, height: 640 });
   await page.evaluate(() => BJ.headless());
   assert.ok(await page.isHidden('#bWhy'), 'nothing to explain before a decision');
+  assert.doesNotMatch(await page.textContent('#rules'), /LS/, 'late surrender is off by default');
+  await page.click('#bSet');
+  assert.equal(await page.textContent('[data-set="1"].on'), 'Off', 'Late surrender setting shows Off');
+  await page.click('[data-close]');
   let checked = 0;
   for (let round = 0; round < 6 && checked < 3; round++) {
     await page.click('[data-chip]');

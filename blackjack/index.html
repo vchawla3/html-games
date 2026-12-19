@@ -356,7 +356,7 @@ function availability(cards, ctx) {
   else if (ctx.handCount >= R.maxHands) why.split = `${R.maxHands} hands are already in play`;
   else if (ctx.fromSplit && i.pairKey === 'A' && !R.resplitAces) why.split = 'aces cannot be re-split';
   else if (ctx.balance < ctx.bet) why.split = 'balance is too low';
-  if (!R.lateSurrender) why.surrender = 'it is not offered';
+  if (!R.lateSurrender || ctx.surrender === false) why.surrender = 'it is not offered';
   else if (!two || ctx.fromSplit || ctx.handCount > 1) why.surrender = 'it is only allowed as the first decision on the original hand';
   const ok = {};
   for (const a of ACTIONS) ok[a] = !why[a];
@@ -800,7 +800,7 @@ function getReasoningUrl(cards, up) { return getReasoningLink(cards, up).url; }
 // The note for the play the trainer recommends for this hand. ctx is as for resolve(); left out, it is a
 // first decision on the current chart with enough balance. Returns { id, text, action } or null.
 function getStrategyNote(cards, up, ctx, opt) {
-  const c = { chart: S.live ? chartName() : 'S17', fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
+  const c = { chart: S.live ? chartName() : 'S17', surrender: S.live ? S.live.surrender : true, fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
   const r = opt || resolve(cards, up, c), i = Hand.info(cards), u = Hand.key(up);
   // A pair the chart would split, but that can't be split now (hand limit, rules), is explained as its total.
   const splitBlocked = r.table === 'pairs' && Strategy.data.codes[r.firstCode].action === 'split' && r.action !== 'split';
@@ -855,7 +855,7 @@ const Shoe = (() => {
 
 /* ================= state + store ================= */
 const CATS = ['hard', 'soft', 'pairs', 'surrender', 'insurance'];
-const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false };
+const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false, surrender: false };
 const SPEED = { slow: 600, normal: 350, fast: 150 };
 const MAX_MULT = 50, LOG_MAX = 50, KEY = 'bj-trainer-v1';
 
@@ -908,11 +908,11 @@ const betValid = () => S.bet >= S.live.min && S.bet <= maxBet() && S.bet <= S.ba
 const chartName = () => S.live.h17 ? 'H17' : 'S17';
 const isBlackjack = h => !h.fromSplit && h.cards.length === 2 && Hand.info(h.cards).total === 21;
 const newHand = bet => ({ cards: [], bet, fromSplit: false, splitAces: false, done: false, surrendered: false, doubled: false, tag: null, net: 0 });
-const ctxFor = h => ({ chart: chartName(), fromSplit: h.fromSplit, splitAces: h.splitAces, handCount: S.hands.length, balance: S.balance, bet: h.bet });
+const ctxFor = h => ({ chart: chartName(), surrender: S.live.surrender, fromSplit: h.fromSplit, splitAces: h.splitAces, handCount: S.hands.length, balance: S.balance, bet: h.bet });
 
 function applyLive() {
   const s = S.settings, prev = S.live;
-  S.live = { h17: s.h17, min: s.min, decks: s.decks, insurance: s.insurance };
+  S.live = { h17: s.h17, surrender: s.surrender, min: s.min, decks: s.decks, insurance: s.insurance };
   if (!prev || prev.decks !== s.decks) Shoe.build(s.decks);
   if (prev && prev.min !== s.min) { S.bet = 0; S.lastBet = 0; }
 }
@@ -1110,7 +1110,8 @@ function selfTest() {
     ['5,5', '9', 'First decision', {}, 'double', 'double'],
     ['6,6', '2', '4 hands in play', { fromSplit: true, handCount: 4 }, 'hit', 'hit'],
     ['6,5', '5', 'Balance below bet', { balance: 0 }, 'hit', 'hit'],
-    ['9,3', '4', 'First decision', {}, 'stand', 'stand']
+    ['9,3', '4', 'First decision', {}, 'stand', 'stand'],
+    ['10,6', '10', 'Surrender off', { surrender: false }, 'hit', 'hit']
   ];
   const rows = cases.map(([hand, up, note, ctx, s17, h17], n) => {
     const got = [];
@@ -1124,11 +1125,11 @@ function selfTest() {
     return { n: n + 1, hand, up, note, want: [s17, h17], got, ok };
   });
   const ins = [resolveInsurance(false).action, resolveInsurance(true).action];
-  rows.push({ n: 18, hand: 'Any', up: 'A', note: 'Insurance offered', want: ['decline', 'decline'], got: ins, ok: ins.every(a => a === 'decline') });
+  rows.push({ n: rows.length + 1, hand: 'Any', up: 'A', note: 'Insurance offered', want: ['decline', 'decline'], got: ins, ok: ins.every(a => a === 'decline') });
 
   // Sweep: every reachable hand, upcard and context on both charts must resolve to an available action within the hop limit.
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-  const ctxs = [{}, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
+  const ctxs = [{}, { surrender: false }, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
   let count = 0, bad = '', notes = 0, badNote = '';
   const hands = [];
   for (let a = 0; a < 10; a++) for (let b = a; b < 10; b++) { hands.push([ranks[a], ranks[b]]); for (let c = b; c < 10; c++) hands.push([ranks[a], ranks[b], ranks[c]]); }
@@ -1148,8 +1149,8 @@ function selfTest() {
       } catch (e) { if (!bad) bad = `${chart} ${h.join(',')} vs ${u}: ${e.message}`; }
     }
   }
-  rows.push({ n: 19, hand: 'All hands', up: 'All', note: `Sweep, ${count} lookups`, want: ['valid', 'valid'], got: bad ? [bad, ''] : ['valid', 'valid'], ok: !bad });
-  rows.push({ n: 20, hand: 'All hands', up: 'All', note: `Notes and links, ${notes} checked`, want: ['explained', 'explained'], got: badNote ? [badNote, ''] : ['explained', 'explained'], ok: !badNote && notes === count });
+  rows.push({ n: rows.length + 1, hand: 'All hands', up: 'All', note: `Sweep, ${count} lookups`, want: ['valid', 'valid'], got: bad ? [bad, ''] : ['valid', 'valid'], ok: !bad });
+  rows.push({ n: rows.length + 1, hand: 'All hands', up: 'All', note: `Notes and links, ${notes} checked`, want: ['explained', 'explained'], got: badNote ? [badNote, ''] : ['explained', 'explained'], ok: !badNote && notes === count });
   return { rows, pass: rows.every(r => r.ok) };
 }
 
@@ -1225,7 +1226,7 @@ function barHTML() {
 
 function ruleLabel() {
   const R = Strategy.rules;
-  return [S.live.decks + 'D', chartName(), R.doubleAfterSplit && 'DAS', R.lateSurrender && 'LS', R.blackjackPays].filter(Boolean).join(' · ');
+  return [S.live.decks + 'D', chartName(), R.doubleAfterSplit && 'DAS', R.lateSurrender && S.live.surrender && 'LS', R.blackjackPays].filter(Boolean).join(' · ');
 }
 
 function uiRender() {
@@ -1274,6 +1275,7 @@ let sheetKind = null, statsTab = 'session', customOpen = false;
 const START_OPTS = [50000, 100000, 250000, 500000];
 const SETTINGS_UI = [
   { k: 'h17', label: 'Dealer on soft 17', opts: [[false, 'Stand (S17)'], [true, 'Hit (H17)']] },
+  { k: 'surrender', label: 'Late surrender', opts: [[false, 'Off'], [true, 'On']], sub: () => 'Off matches the headline play on bjtheorem.com hand pages. On: give up half the bet as your first decision.' },
   { k: 'min', label: 'Table minimum', opts: [500, 1000, 1500, 2500, 5000, 10000].map(v => [v, money(v)]), sub: () => `Table maximum ${money(S.settings.min * MAX_MULT)} (${MAX_MULT} × minimum)` },
   { k: 'start', label: 'Starting balance', opts: START_OPTS.map(v => [v, money(v)]), custom: true },
   { k: 'decks', label: 'Decks', opts: [4, 6, 8].map(v => [v, String(v)]) },
@@ -1390,7 +1392,7 @@ function boot() {
   }
 }
 
-globalThis.BJ = { Strategy, Hand, Shoe, S, Store, resolve, resolveInsurance, availability, selfTest,
+globalThis.BJ = { Strategy, Hand, Shoe, S, Store, DEFAULTS, resolve, resolveInsurance, availability, selfTest,
   Notes, LINKS, handKey, getReasoningLink, getReasoningUrl, getStrategyNote, explain, explainInsurance, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
   headless() { sleep = () => Promise.resolve(); } };
 if (typeof document !== 'undefined') boot();

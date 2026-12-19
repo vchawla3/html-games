@@ -20,7 +20,7 @@ console.log('hint sample :', BJ.resolve([{r:'6',s:0},{r:'5',s:1}], {r:'5',s:0}, 
   const S = BJ.S;
   for (const mode of ['optimal', 'random']) for (const h17 of [false, true]) {
     BJ.Shoe.seed('sim-' + mode + h17);
-    S.settings.h17 = h17; S.settings.vibrate = false; S.balance = 1e9; S.phase = 'bet'; S.hands = [];
+    S.settings.h17 = h17; S.settings.surrender = mode === 'optimal' ? h17 : !h17; S.settings.vibrate = false;   // surrender on and off in each mode S.balance = 1e9; S.phase = 'bet'; S.hands = [];
     BJ.applyLive();
     const before = JSON.stringify(S.session);
     let rounds = 0, maxHands = 0, splits = 0, bj = 0, ins = 0;

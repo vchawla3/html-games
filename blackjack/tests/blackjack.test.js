@@ -12,8 +12,8 @@ const S = BJ.S;
 let queue = [];
 BJ.Shoe.draw = () => { if (!queue.length) throw new Error('stacked shoe ran out'); return { r: queue.shift(), s: 0 }; };
 
-function reset(h17 = false) {
-  Object.assign(S.settings, { h17, insurance: true, pauseMistakes: false, vibrate: false, min: 1000, start: 100000, decks: 6 });
+function reset(h17 = false, surrender = false) {
+  Object.assign(S.settings, { h17, surrender, insurance: true, pauseMistakes: false, vibrate: false, min: 1000, start: 100000, decks: 6 });
   S.balance = 100000; S.phase = 'bet'; S.busy = false; S.hands = []; S.bet = 0; S.lastBet = 0;
   S.session = JSON.parse(JSON.stringify(S.lifetime)); for (const k of ['graded', 'optimal', 'rounds', 'net', 'streak', 'hints']) S.session[k] = 0;
   BJ.applyLive();
@@ -54,7 +54,7 @@ test('dealer blackjack: insurance pays 2:1, even money is never graded optimal',
 });
 
 test('double, surrender, push', async () => {
-  reset();
+  reset(false, true);
   let r = await round('6 6 5 10 10 10', ['double']);
   assert.deepEqual(r, { net: 2000, tags: ['Win'] });
   assert.equal(S.banner.kind, 'ok');
@@ -128,13 +128,15 @@ test('explanations: getReasoningUrl and getStrategyNote by hand type', () => {
   assert.equal(BJ.getStrategyNote(c('6,5'), u('A'), { chart: 'S17' }).id, 'hard-11-hit-vs-a');
   assert.equal(BJ.getStrategyNote(c('6,5'), u('A'), { chart: 'H17' }).id, 'hard-11-double');
   assert.equal(BJ.getStrategyNote(c('3,4,4'), u('5')).id, 'hard-9-11-hit', 'three cards cannot double');
-  assert.equal(BJ.getStrategyNote(c('10,6'), u('10')).id, 'hard-stiff-surrender');
+  assert.equal(BJ.getStrategyNote(c('10,6'), u('10')).id, 'hard-stiff-hit', 'surrender is off by default');
+  assert.equal(BJ.getStrategyNote(c('10,6'), u('10'), { surrender: true }).id, 'hard-stiff-surrender');
   assert.equal(BJ.getStrategyNote(c('10,2,4'), u('10')).id, 'hard-stiff-hit', 'surrender only as the first decision');
   assert.equal(BJ.getStrategyNote(c('10,2'), u('3')).id, 'hard-12-vs-2-3');
   assert.equal(BJ.getStrategyNote(c('A,7'), u('A')).id, 'soft-18-hit');
   assert.equal(BJ.getStrategyNote(c('9,9'), u('7')).id, 'pair-9-vs-7');
-  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17' }).id, 'pair-8-surrender-vs-a');
-  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17', fromSplit: true, handCount: 2 }).id, 'pair-8-split');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17', surrender: true }).id, 'pair-8-surrender-vs-a');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17', surrender: true, fromSplit: true, handCount: 2 }).id, 'pair-8-split');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17' }).id, 'pair-8-split', 'surrender off: split');
   assert.equal(BJ.getStrategyNote(c('8,8'), u('10'), { fromSplit: true, handCount: 4 }).id, 'hard-stiff-hit', 'no split at the hand limit: explained as 16');
   assert.equal(BJ.getStrategyNote(c('2,2'), u('5'), { fromSplit: true, handCount: 4 }).id, 'hard-low', 'no split at the hand limit: explained as 4');
   assert.equal(BJ.getStrategyNote(c('5,5'), u('6'), { balance: 0, bet: 1000 }).id, 'hard-9-11-hit', 'cannot afford to double 5,5');
@@ -194,4 +196,23 @@ test('explanations: insurance gets a note and no link; a new round clears the pa
   await BJ.act('stand');
   finished();
   assert.deepEqual(why(), { note: 'hard-high-stand', url: `${BJT}/hands`, kind: 'ok' }, 'hard 19 has no page: /hands');
+});
+
+test('late surrender is off by default and can be turned on', async () => {
+  reset();
+  assert.equal(BJ.DEFAULTS.surrender, false);
+  await start('10 10 6 7 10');                      // 16 vs 10, first decision
+  assert.equal(BJ.availability(S.hands[0].cards, BJ.ctxFor(S.hands[0])).ok.surrender, false, 'not offered');
+  BJ.showHint();
+  assert.equal(S.hint.action, 'hit');
+  await BJ.act('hit');                              // draws 10: bust
+  assert.deepEqual(why(), { note: 'hard-stiff-hit', url: `${BJT}/hands/hard-16-vs-10`, kind: 'ok' });
+  finished();
+  reset(false, true);
+  await start('10 10 6 7');
+  BJ.showHint();
+  assert.equal(S.hint.action, 'surrender');
+  await BJ.act('surrender');
+  assert.deepEqual(why(), { note: 'hard-stiff-surrender', url: `${BJT}/hands/hard-16-vs-10`, kind: 'ok' });
+  finished();
 });
