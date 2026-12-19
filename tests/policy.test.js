@@ -9,6 +9,9 @@ const { ROOT } = require('./helpers/load-game');
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`;
 const NOT_GAMES = new Set(['tests', 'node_modules', '_site']);
 const MAX_BYTES = 1024 * 1024;
+// Strategy references a game may link to from its explanations (CONTRIBUTING.md, "Links out"). Their URLs may
+// appear in a game's data and script, because the game builds a link for the exact hand; nothing ever loads them.
+const REFERENCE_HOSTS = ['bjtheorem.com'];
 
 const games = fs.readdirSync(ROOT, { withFileTypes: true })
   .filter(d => d.isDirectory() && !d.name.startsWith('.') && !NOT_GAMES.has(d.name))
@@ -32,7 +35,7 @@ const FORBIDDEN = [
   [/<form\b[^>]*\baction\s*=/i, 'form that submits somewhere'],
   [/<meta\b[^>]*http-equiv\s*=\s*["']?refresh/i, 'meta refresh'],
   [/@import\b/i, 'CSS @import'],
-  [/url\(\s*["']?(?!data:|#)/i, 'CSS url() that is not data:'],
+  [/(?<![\w$])url\(\s*["']?(?!data:|#)/i, 'CSS url() that is not data:'],   // not a name like getUrl(
   [/\bfetch\s*\(/, 'fetch()'],
   [/\bXMLHttpRequest\b/, 'XMLHttpRequest'],
   [/\b(WebSocket|EventSource|WebTransport|RTCPeerConnection)\b/, 'network socket'],
@@ -56,10 +59,15 @@ function check(file) {
   const head = html.slice(0, html.indexOf('<style') === -1 ? html.length : html.indexOf('<style'));
   if (!head.includes(CSP)) problems.push('missing the standard Content-Security-Policy meta before any styles or scripts');
   for (const [re, why] of FORBIDDEN) { const m = re.exec(html); if (m) problems.push(`${why}: "${m[0].slice(0, 60)}"`); }
-  // The only absolute URLs allowed are plain links the player can choose to follow.
-  for (const m of html.matchAll(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"'<>)]*/gi)) {
+  // The only absolute URLs allowed are plain links the player can choose to follow, and reference-site URLs.
+  for (const m of html.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+\.[a-z]{2,})[^\s"'<>)]*/gi)) {
+    if (/^https:/i.test(m[0]) && REFERENCE_HOSTS.includes(m[1].toLowerCase())) continue;
     const before = html.slice(Math.max(0, m.index - 300), m.index);
     if (!/<a\b[^>]*\bhref\s*=\s*["']$/i.test(before)) problems.push(`URL outside a link: ${m[0]}`);
+  }
+  // A link that opens a new tab must not give that page a handle on the game, or tell it where it came from.
+  for (const m of html.matchAll(/<a\b[^>]*\btarget\s*=\s*["']?_blank[^>]*>/gi)) {
+    if (!/\brel\s*=\s*["'](?=[^"']*\bnoopener\b)(?=[^"']*\bnoreferrer\b)[^"']*["']/i.test(m[0])) problems.push(`new-tab link without rel="noopener noreferrer": ${m[0].slice(0, 60)}`);
   }
   return problems;
 }
@@ -106,10 +114,15 @@ test('the policy check catches violations', () => {
     '<link rel="stylesheet" href="style.css">',
     '<img src="ad.png">',
     '<style>body{background:url(https://example.com/a.png)}</style>',
+    '<style>body{background:url(a.png)}</style>',
     '<script>alert("hi")</script>',
     '<ins class="adsbygoogle"></ins>',
     '<p>see example.com/page for more at https://example.com/x</p>',
-    '<script>new WebSocket("wss://x")</script>'
+    '<script>new WebSocket("wss://x")</script>',
+    '<script>const u = "https://example.com/hands/" + key;</script>',
+    '<script>const u = "http://bjtheorem.com/hands";</script>',
+    '<a href="https://bjtheorem.com/hands" target="_blank">analysis</a>',
+    '<a href="https://bjtheorem.com/hands" target="_blank" rel="noopener">analysis</a>'
   ];
   try {
     for (const b of bad) {
@@ -118,6 +131,8 @@ test('the policy check catches violations', () => {
     }
     fs.writeFileSync(path.join(ROOT, tmp), base + '<a href="https://github.com/">source</a><link rel="icon" href="data:,"></body></html>');
     assert.deepEqual(check(tmp), []);
+    fs.writeFileSync(path.join(ROOT, tmp), base + '<a target="_blank" rel="noopener noreferrer" href="https://bjtheorem.com/hands"></a><script>const L = {"base":"https://bjtheorem.com"}; getReasoningUrl(x);</script></body></html>');
+    assert.deepEqual(check(tmp), [], 'reference-site links and data are allowed');
     fs.writeFileSync(path.join(ROOT, tmp), base.replace(CSP, '') + '</body></html>');
     assert.ok(check(tmp).some(p => /Content-Security-Policy/.test(p)));
   } finally { fs.rmSync(path.join(ROOT, tmp), { force: true }); }

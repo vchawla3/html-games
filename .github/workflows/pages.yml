@@ -55,7 +55,7 @@ jobs:
           mkdir -p _site
           rsync -a --prune-empty-dirs \
             --exclude '.git/' --exclude '.github/' --exclude '_site/' --exclude 'node_modules/' \
-            --exclude 'src/' --exclude 'tests/' \
+            --exclude 'src/' --exclude 'tests/' --exclude 'design/' --exclude 'scripts/' \
             --include '*/' --include '*.html' --include '.nojekyll' --exclude '*' \
             ./ _site/
           find _site -type f | sort

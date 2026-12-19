@@ -20,6 +20,7 @@ console.log('hint sample :', BJ.resolve([{r:'6',s:0},{r:'5',s:1}], {r:'5',s:0}, 
   const S = BJ.S;
   for (const mode of ['optimal', 'random']) for (const h17 of [false, true]) {
     BJ.Shoe.seed('sim-' + mode + h17);
+    S.settings.surrender = mode === 'optimal' ? h17 : !h17;   // surrender on and off in each mode
     S.settings.h17 = h17; S.settings.vibrate = false; S.balance = 1e9; S.phase = 'bet'; S.hands = [];
     BJ.applyLive();
     const before = JSON.stringify(S.session);
@@ -28,6 +29,7 @@ console.log('hint sample :', BJ.resolve([{r:'6',s:0},{r:'5',s:1}], {r:'5',s:0}, 
     for (; rounds < 20000; rounds++) {
       S.bet = 0; BJ.addChip(1000);
       const p = BJ.deal();
+      if (S.phase === 'bet') throw new Error(`deal refused in round ${rounds} (balance ${S.balance})`);
       let guard = 0;
       while (S.phase !== 'bet') {
         if (++guard > 200) throw new Error('stuck in ' + S.phase);
@@ -59,6 +61,8 @@ console.log('hint sample :', BJ.resolve([{r:'6',s:0},{r:'5',s:1}], {r:'5',s:0}, 
     const graded = S.session.graded - g0, opt = S.session.optimal - o0, net = S.session.net - net0;
     if (net !== S.balance - bal0) throw new Error('net mismatch');
     if (mode === 'optimal' && graded !== opt) throw new Error('optimal play graded as wrong');
+    // A run that stops dealing (e.g. state not reset, balance gone) must not pass quietly.
+    if (graded < 1000) throw new Error(`${mode} ${h17 ? 'H17' : 'S17'}: only ${graded} decisions graded in ${rounds} rounds`);
     console.log(mode, h17 ? 'H17' : 'S17', 'rounds', rounds, 'graded', graded, 'optimal', opt, 'maxHands', maxHands, 'splitRounds', splits, 'bj', bj, 'insOffers', ins,
       'edge', (100 * net / (rounds * 1000)).toFixed(2) + '%');
   }

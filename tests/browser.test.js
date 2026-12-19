@@ -104,6 +104,78 @@ test('blackjack: play rounds by tapping', async () => {
   await done();
 });
 
+test('blackjack: Why? explains each decision and links to bjtheorem.com in a new tab, and fits a small phone', async () => {
+  const { page, done } = await open('blackjack/?seed=why', { width: 360, height: 640 });
+  await page.evaluate(() => BJ.headless());
+  assert.ok(await page.isHidden('#bWhy'), 'nothing to explain before a decision');
+  assert.doesNotMatch(await page.textContent('#rules'), /LS/, 'late surrender is off by default');
+  await page.click('#bSet');
+  assert.equal(await page.textContent('[data-set="1"].on'), 'Off', 'Late surrender setting shows Off');
+  await page.click('[data-close]');
+  let checked = 0;
+  for (let round = 0; round < 6 && checked < 3; round++) {
+    await page.click('[data-chip]');
+    await page.click('[data-act="deal"]');
+    for (let guard = 0; guard < 20; guard++) {
+      await page.waitForFunction(() => !BJ.S.busy || BJ.S.phase === 'bet');
+      const phase = await page.evaluate(() => BJ.S.phase);
+      if (phase === 'bet') break;
+      if (phase === 'insurance') { await page.click('[data-act="decline"]'); continue; }
+      const act = await page.evaluate(() => { const h = BJ.S.hands[BJ.S.active]; return BJ.resolve(h.cards, BJ.S.dealer.cards[0], BJ.ctxFor(h)).action; });
+      await page.click(`[data-act="${act}"]`);
+      await page.waitForFunction(() => !BJ.S.busy || BJ.S.phase === 'bet');
+      assert.ok(await page.isVisible('#bWhy'), 'Why? after every decision');
+      if (checked === 0) { assert.ok(await page.isHidden('#why'), 'closed until asked'); await page.click('#bWhy'); }
+      assert.ok(await page.isVisible('#why'), 'stays open for later decisions');
+      const w = await page.evaluate(() => {
+        const a = document.getElementById('whylink'), r = id => document.getElementById(id).getBoundingClientRect();
+        const bottom = sel => Math.max(0, ...[...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().bottom));
+        return { note: document.getElementById('whynote').textContent, want: BJ.S.banner.why, href: a.href, target: a.target, rel: a.rel, text: a.textContent,
+          expanded: document.getElementById('bWhy').getAttribute('aria-expanded'),
+          handsBottom: bottom('#player > *'), bannerTop: r('banner').top, dealerBottom: bottom('#dealer > *'), shoeTop: r('shoebar').top, barBottom: r('bar').bottom };
+      });
+      assert.equal(w.note, w.want.note);
+      assert.ok(w.note.length > 40, 'a written explanation');
+      assert.equal(w.href, w.want.link.url);
+      assert.match(w.href, /^https:\/\/bjtheorem\.com\/(hands|soft|pairs)/);
+      assert.equal(w.target, '_blank');
+      assert.equal(w.rel, 'noopener noreferrer');
+      assert.match(w.text, /bjtheorem\.com/);
+      assert.equal(w.expanded, 'true');
+      assert.ok(w.handsBottom <= w.bannerTop + 1 && w.dealerBottom <= w.shoeTop + 1, `the open panel overlaps the table: ${JSON.stringify(w)}`);
+      assert.ok(w.barBottom <= 641, 'action bar stays on screen');
+      checked++;
+    }
+  }
+  assert.ok(checked >= 3, `checked ${checked} decisions`);
+  await page.click('#bWhy');
+  assert.ok(await page.isHidden('#why'), 'Why? closes the panel again');
+  await done();
+});
+
+test('blackjack: the panel says when the linked page leads with another play, and still fits', async () => {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 1280, height: 800 }]) {
+    const { page, done } = await open('blackjack/', viewport);
+    // Default table (dealer hits soft 17): soft 18 vs 2 doubles, but the page leads with Stand.
+    await page.evaluate(() => { BJ.headless(); const q = 'A 2 7 10 5 10'.split(' '); BJ.Shoe.draw = () => ({ r: q.shift(), s: 1 }); });
+    await page.click('[data-chip]');
+    await page.click('[data-act="deal"]');
+    await page.waitForFunction(() => BJ.S.phase === 'player' && !BJ.S.busy);
+    await page.click('[data-act="double"]');
+    await page.waitForFunction(() => BJ.S.phase === 'bet');
+    await page.click('#bWhy');
+    assert.match(await page.textContent('#whycaveat'), /The page shows Stand, for a dealer who stands on soft 17\. At this table: Double\./);
+    assert.equal(await page.getAttribute('#whylink', 'href'), 'https://bjtheorem.com/soft/soft-18');
+    const w = await page.evaluate(() => {
+      const bottom = sel => Math.max(...[...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().bottom));
+      const r = id => document.getElementById(id).getBoundingClientRect();
+      return { player: bottom('#player > *'), banner: r('banner').top, dealer: bottom('#dealer > *'), shoe: r('shoebar').top, bar: r('bar').bottom };
+    });
+    assert.ok(w.player <= w.banner + 1 && w.dealer <= w.shoe + 1 && w.bar <= viewport.height + 1, `overlap at ${viewport.width}x${viewport.height}: ${JSON.stringify(w)}`);
+    await done();
+  }
+});
+
 test('three card poker: bet, look, play or fold', async () => {
   const { page, done } = await open('three-card-poker/?seed=browser');
   await page.evaluate(() => TCP.headless());

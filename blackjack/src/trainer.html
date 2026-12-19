@@ -58,9 +58,20 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 #shoebar u{position:absolute;top:0;bottom:0;width:2px;background:var(--gold)}
 
 /* coaching */
-#banner{flex:none;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 10px;font-size:14.5px;line-height:1.2;font-weight:600;color:var(--dim);background:rgba(0,0,0,.18)}
+#banner{flex:none;border-radius:12px;color:var(--dim);background:rgba(0,0,0,.18);overflow:hidden}
 #banner.ok{background:var(--ok);color:#fff}
 #banner.bad{background:var(--bad);color:#fff}
+#banner .top{height:48px;display:flex;align-items:center;gap:8px;padding:2px 2px 2px 12px}
+#verdict{flex:1;min-width:0;text-align:center;font-size:14.5px;line-height:1.2;font-weight:600}
+#bWhy{flex:none;width:68px;height:44px;border-radius:10px;background:rgba(0,0,0,.22);color:#fff;font-weight:700;font-size:14.5px}
+#bWhy[aria-expanded="true"]{background:rgba(0,0,0,.38)}
+#banner.why #verdict{text-align:left}
+#why{padding:0 12px 4px;font-size:13px;line-height:1.3}
+#why p{margin:0}
+#whycaveat{margin-top:4px!important;font-size:.92em;opacity:.88;font-style:italic}
+#why a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+#why a::after{content:"\2197";margin-left:4px}
+#app.whyopen #dealer{flex:.8 1 0}
 #hintrow{flex:none;height:48px;display:flex;gap:8px;align-items:stretch}
 #hintrow.off{visibility:hidden}
 #bHint{flex:none;width:112px;border-radius:12px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
@@ -115,6 +126,9 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
 #fatal h1{font:700 22px Georgia,serif}
 #fatal pre{white-space:pre-wrap;font-size:13px;color:#ffab9e}
 @media (max-height:640px){.hand.lg,.dealer{--cw:50px;--ch:71px;--fs:17px}#bar{height:104px;grid-template-rows:48px 48px}}
+@media (max-height:760px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:42px;--ch:60px;--fs:15px}#app.whyopen .zone{gap:3px}#app.whyopen #why{font-size:12.5px}}
+@media (max-height:700px){#app.whyopen{gap:6px}#app.whyopen .zlabel{display:none}}
+@media (max-height:600px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:30px;--ch:42px;--fs:11px}#app.whyopen .hand.sm{--cw:28px;--ch:40px;--fs:10px}#app.whyopen .zone{gap:0}#app.whyopen{gap:5px}#app.whyopen .total{font-size:12px;min-height:16px;padding:0 8px}#app.whyopen .tag,#app.whyopen .hbet{font-size:11px;line-height:1.1}#app.whyopen #why{font-size:11.5px;line-height:1.2}}
 @media (prefers-reduced-motion:reduce){.card.in{animation:none}}
 </style>
 </head>
@@ -131,7 +145,7 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
   <section class="zone" id="dealer"></section>
   <div id="shoebar" aria-label="Shoe penetration"><i></i><u></u></div>
   <section class="zone" id="player"></section>
-  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="banner"><div class="top"><div id="verdict" role="status" aria-live="polite"></div><button id="bWhy" aria-expanded="false" aria-controls="why" hidden>Why?</button></div><div id="why" hidden><p id="whynote"></p><p id="whycaveat" hidden></p><a id="whylink" target="_blank" rel="noopener noreferrer"></a></div></div>
   <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
   <div id="bar"></div>
 </div>
@@ -217,7 +231,7 @@ function availability(cards, ctx) {
   else if (ctx.handCount >= R.maxHands) why.split = `${R.maxHands} hands are already in play`;
   else if (ctx.fromSplit && i.pairKey === 'A' && !R.resplitAces) why.split = 'aces cannot be re-split';
   else if (ctx.balance < ctx.bet) why.split = 'balance is too low';
-  if (!R.lateSurrender) why.surrender = 'it is not offered';
+  if (!R.lateSurrender || ctx.surrender === false) why.surrender = 'it is not offered';
   else if (!two || ctx.fromSplit || ctx.handCount > 1) why.surrender = 'it is only allowed as the first decision on the original hand';
   const ok = {};
   for (const a of ACTIONS) ok[a] = !why[a];
@@ -261,6 +275,105 @@ function resolveInsurance(evenMoney) {
   return { action: 'decline', code: null, table: 'insurance', label, reason: `${label}: Decline (basic strategy never takes insurance)`, hops: 0 };
 }
 
+/* ================= explanations (pure, no DOM) ================= */
+// NOTES: why each recommended play is right (src/notes.json). LINKS: bjtheorem.com pages that passed
+// scripts/verify-links.js, one per hand|upcard cell (src/links.json); any other cell links to LINKS.fallback.
+const NOTES = /*NOTES_JSON*/;
+const LINKS = /*LINKS_JSON*/;
+
+const Notes = (() => {
+  const UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
+  const ORDER = { hard: span(4, 21), soft: span(12, 21), pairs: ['A', ...span(2, 10)] };
+  // "4-8", "2,7-A" -> Set of row or upcard keys
+  function expand(spec, order) {
+    const out = new Set();
+    for (const part of String(spec).split(',')) {
+      const [a, b] = part.split('-'), i = order.indexOf(a), j = b === undefined ? i : order.indexOf(b);
+      if (i < 0 || j < i) throw new Error(`notes: bad range ${spec}`);
+      for (let k = i; k <= j; k++) out.add(order[k]);
+    }
+    return out;
+  }
+  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, chart: n.chart || null,
+    canDouble: typeof n.canDouble === 'boolean' ? n.canDouble : null, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  // when: { chart, canDouble } for this decision. A note with a chart or canDouble condition applies only when it holds.
+  const fits = (n, when) => (!n.chart || n.chart === when.chart) && (n.canDouble === null || n.canDouble === when.canDouble);
+  return {
+    list,
+    find: (table, row, up, action, when) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up) && fits(n, when)) || null
+  };
+})();
+
+// How the game classifies a hand for notes and links: pair, soft or hard, by the same rules as resolve().
+function handKey(cards) {
+  const i = Hand.info(cards);
+  if (i.pair) return { kind: 'pair', key: `pair-${i.pairKey}`, name: `Pair ${i.pairKey},${i.pairKey}` };
+  const kind = i.soft ? 'soft' : 'hard';
+  return { kind, key: `${kind}-${i.total}`, name: `${i.soft ? 'Soft' : 'Hard'} ${i.total}` };
+}
+
+// The bjtheorem.com page for this hand against this upcard. scope: 'exact' (a page for this hand and
+// upcard), 'hand' (one page for the hand with a row for every upcard) or 'index' (no verified page).
+function getReasoningLink(cards, up) {
+  const h = handKey(cards), u = Hand.key(up), page = LINKS.pages[`${h.key}|${u}`];
+  if (!page) return { url: LINKS.base + LINKS.fallback, scope: 'index', text: 'All hand analyses on bjtheorem.com' };
+  const exact = page.includes('-vs-');
+  return { url: LINKS.base + page, scope: exact ? 'exact' : 'hand',
+    text: exact ? `${h.name} vs ${u}: full analysis on bjtheorem.com` : `${h.name} vs every upcard on bjtheorem.com` };
+}
+function getReasoningUrl(cards, up) { return getReasoningLink(cards, up).url; }
+
+// The note for the play the trainer recommends for this hand. ctx is as for resolve(); left out, it is a
+// first decision on the current chart with enough balance. Returns { id, text, action } or null.
+function getStrategyNote(cards, up, ctx, opt) {
+  const c = { chart: S.live ? chartName() : 'S17', surrender: S.live ? S.live.surrender : true, fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
+  const r = opt || resolve(cards, up, c), i = Hand.info(cards), u = Hand.key(up);
+  const when = { chart: c.chart, canDouble: availability(cards, c).ok.double };
+  // A pair the chart would split, but that can't be split now (hand limit, rules), is explained as its total.
+  const splitBlocked = r.table === 'pairs' && Strategy.data.codes[r.firstCode].action === 'split' && r.action !== 'split';
+  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action, when);
+  // A pair with no pair note for its play is explained as its total too (A,A as soft 12).
+  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action, when) : Notes.find('hard', String(i.total), u, r.action, when);
+  return n ? { id: n.id, text: n.text, action: r.action, chart: n.chart, canDouble: n.canDouble, when } : null;
+}
+
+// What a bjtheorem.com code means for this hand right now, given what is allowed (null if it can't say).
+function codePlay(code, ok) {
+  const c = String(code).toUpperCase();
+  if (c === 'H') return 'hit';
+  if (c === 'S') return 'stand';
+  if (c === 'D' || c === 'DH') return ok.double ? 'double' : 'hit';
+  if (c === 'DS') return ok.double ? 'double' : 'stand';
+  if (c === 'P') return ok.split ? 'split' : null;
+  if (c === 'PH' || c === 'PS') return ok.split ? 'split' : c === 'PH' ? 'hit' : 'stand';
+  if (c[0] === 'R') return ok.surrender ? 'surrender' : ({ R: 'hit', RH: 'hit', RS: 'stand', RP: ok.split ? 'split' : null }[c] || null);
+  return null;
+}
+
+// bjtheorem.com pages lead with the play for 6 decks, dealer stands on soft 17, no surrender. When that
+// differs from the trainer's play at this table, say so, and point to the page's rules table if it has this table.
+function pageCaveat(cards, up, ctx, r) {
+  const a = LINKS.answers[`${handKey(cards).key}|${Hand.key(up)}`];
+  if (!a) return '';
+  const ok = availability(cards, ctx).ok, shown = codePlay(a.headline, ok);
+  if (!shown || shown === r.action) return '';
+  const ls = Strategy.rules.lateSurrender && ctx.surrender !== false;
+  const ruled = a.rules[ctx.chart + (ls ? '+LS' : '')] ? codePlay(a.rules[ctx.chart + (ls ? '+LS' : '')], ok) : null;
+  if (ruled === r.action) return `The page leads with ${LABEL[shown]} (dealer stands on soft 17, no surrender); its rules table shows ${LABEL[r.action]} for this table.`;
+  if (ruled) return `Sources differ: bjtheorem.com says ${LABEL[ruled]} even for this table.`;
+  return `The page shows ${LABEL[shown]}, for a dealer who stands on soft 17${ls ? ' with no surrender' : ''}. At this table: ${LABEL[r.action]}.`;
+}
+
+// Everything the feedback panel shows about one graded decision.
+function explain(cards, up, ctx, opt) {
+  const note = getStrategyNote(cards, up, ctx, opt), r = opt || resolve(cards, up, ctx);
+  return { note: note ? note.text : '', noteId: note ? note.id : null, link: getReasoningLink(cards, up), caveat: pageCaveat(cards, up, ctx, r) };
+}
+function explainInsurance(evenMoney) {
+  return { note: NOTES.insurance[evenMoney ? 'evenMoney' : 'insurance'], noteId: evenMoney ? 'even-money' : 'insurance', link: null, caveat: '' };
+}
+
 /* ================= shoe ================= */
 const Shoe = (() => {
   const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -297,7 +410,7 @@ const Shoe = (() => {
 
 /* ================= state + store ================= */
 const CATS = ['hard', 'soft', 'pairs', 'surrender', 'insurance'];
-const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal' };
+const DEFAULTS = { h17: true, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false, surrender: false };
 const SPEED = { slow: 600, normal: 350, fast: 150 };
 const MAX_MULT = 50, LOG_MAX = 50, KEY = 'bj-trainer-v1';
 
@@ -350,11 +463,11 @@ const betValid = () => S.bet >= S.live.min && S.bet <= maxBet() && S.bet <= S.ba
 const chartName = () => S.live.h17 ? 'H17' : 'S17';
 const isBlackjack = h => !h.fromSplit && h.cards.length === 2 && Hand.info(h.cards).total === 21;
 const newHand = bet => ({ cards: [], bet, fromSplit: false, splitAces: false, done: false, surrendered: false, doubled: false, tag: null, net: 0 });
-const ctxFor = h => ({ chart: chartName(), fromSplit: h.fromSplit, splitAces: h.splitAces, handCount: S.hands.length, balance: S.balance, bet: h.bet });
+const ctxFor = h => ({ chart: chartName(), surrender: S.live.surrender, fromSplit: h.fromSplit, splitAces: h.splitAces, handCount: S.hands.length, balance: S.balance, bet: h.bet });
 
 function applyLive() {
   const s = S.settings, prev = S.live;
-  S.live = { h17: s.h17, min: s.min, decks: s.decks, insurance: s.insurance };
+  S.live = { h17: s.h17, surrender: s.surrender, min: s.min, decks: s.decks, insurance: s.insurance };
   if (!prev || prev.decks !== s.decks) Shoe.build(s.decks);
   if (prev && prev.min !== s.min) { S.bet = 0; S.lastBet = 0; }
 }
@@ -395,7 +508,7 @@ async function answerInsurance(take) {
   S.busy = true;
   const opt = resolveInsurance(isBlackjack(h));
   if (take) { S.insBet = cost; S.balance -= cost; }
-  const wrong = grade(take ? 'insure' : 'decline', opt);
+  const wrong = grade(take ? 'insure' : 'decline', opt, explainInsurance(isBlackjack(h)));
   render();
   await gotItPause(wrong);
   await afterInsurance();
@@ -436,7 +549,7 @@ async function act(action) {
   if (!availability(h.cards, ctx).ok[action]) return;
   S.busy = true;
   const opt = resolve(h.cards, S.dealer.cards[0], ctx);
-  const wrong = grade(action, opt);
+  const wrong = grade(action, opt, explain(h.cards, S.dealer.cards[0], ctx, opt));   // before the move changes the hand
   S.hint = null;
   if (action === 'hit') { h.cards.push(Shoe.draw()); if (Hand.info(h.cards).total >= 21) h.done = true; }
   else if (action === 'stand') h.done = true;
@@ -496,7 +609,7 @@ function settle() {
 }
 
 /* ================= coach ================= */
-function grade(action, opt) {
+function grade(action, opt, why) {
   const ok = action === opt.action, hinted = S.hinted;
   const cat = opt.table === 'insurance' ? 'insurance' : (action === 'surrender' || opt.action === 'surrender') ? 'surrender' : opt.table;
   if (!hinted) for (const st of [S.session, S.lifetime]) {
@@ -505,7 +618,7 @@ function grade(action, opt) {
     else st.streak = 0;
   }
   const tail = `Optimal: ${LABEL[opt.action]} · ${opt.label}` + (hinted ? ' (hinted)' : '');
-  S.banner = ok ? { kind: 'ok', text: tail } : { kind: 'bad', text: `Not optimal: you ${PAST[action]}. ${tail}` };
+  S.banner = ok ? { kind: 'ok', text: tail, why: why || null } : { kind: 'bad', text: `Not optimal: you ${PAST[action]}. ${tail}`, why: why || null };
   if (!ok) {
     if (!hinted) { S.log.unshift({ label: opt.label, chart: chartName(), you: LABEL[action], opt: LABEL[opt.action], t: Date.now() }); S.log.length = Math.min(S.log.length, LOG_MAX); }
     if (S.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) {} }
@@ -552,7 +665,8 @@ function selfTest() {
     ['5,5', '9', 'First decision', {}, 'double', 'double'],
     ['6,6', '2', '4 hands in play', { fromSplit: true, handCount: 4 }, 'hit', 'hit'],
     ['6,5', '5', 'Balance below bet', { balance: 0 }, 'hit', 'hit'],
-    ['9,3', '4', 'First decision', {}, 'stand', 'stand']
+    ['9,3', '4', 'First decision', {}, 'stand', 'stand'],
+    ['10,6', '10', 'Surrender off', { surrender: false }, 'hit', 'hit']
   ];
   const rows = cases.map(([hand, up, note, ctx, s17, h17], n) => {
     const got = [];
@@ -566,12 +680,12 @@ function selfTest() {
     return { n: n + 1, hand, up, note, want: [s17, h17], got, ok };
   });
   const ins = [resolveInsurance(false).action, resolveInsurance(true).action];
-  rows.push({ n: 18, hand: 'Any', up: 'A', note: 'Insurance offered', want: ['decline', 'decline'], got: ins, ok: ins.every(a => a === 'decline') });
+  rows.push({ n: rows.length + 1, hand: 'Any', up: 'A', note: 'Insurance offered', want: ['decline', 'decline'], got: ins, ok: ins.every(a => a === 'decline') });
 
   // Sweep: every reachable hand, upcard and context on both charts must resolve to an available action within the hop limit.
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-  const ctxs = [{}, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
-  let count = 0, bad = '';
+  const ctxs = [{}, { surrender: false }, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
+  let count = 0, bad = '', notes = 0, badNote = '';
   const hands = [];
   for (let a = 0; a < 10; a++) for (let b = a; b < 10; b++) { hands.push([ranks[a], ranks[b]]); for (let c = b; c < 10; c++) hands.push([ranks[a], ranks[b], ranks[c]]); }
   for (const chart of ['S17', 'H17']) for (const h of hands) {
@@ -583,10 +697,15 @@ function selfTest() {
         const r = resolve(cards, { r: u, s: 0 }, ctx);
         if (!availability(cards, ctx).ok[r.action] || r.hops > MAX_HOPS) throw new Error('unavailable action ' + r.action);
         count++;
+        const n = getStrategyNote(cards, { r: u, s: 0 }, ctx, r), l = getReasoningLink(cards, { r: u, s: 0 });
+        if (!n || n.action !== r.action) { if (!badNote) badNote = `${chart} ${h.join(',')} vs ${u}: no note for ${r.action}`; }
+        else if (!l.url.startsWith(LINKS.base + '/')) { if (!badNote) badNote = `${chart} ${h.join(',')} vs ${u}: bad link ${l.url}`; }
+        else notes++;
       } catch (e) { if (!bad) bad = `${chart} ${h.join(',')} vs ${u}: ${e.message}`; }
     }
   }
-  rows.push({ n: 19, hand: 'All hands', up: 'All', note: `Sweep, ${count} lookups`, want: ['valid', 'valid'], got: bad ? [bad, ''] : ['valid', 'valid'], ok: !bad });
+  rows.push({ n: rows.length + 1, hand: 'All hands', up: 'All', note: `Sweep, ${count} lookups`, want: ['valid', 'valid'], got: bad ? [bad, ''] : ['valid', 'valid'], ok: !bad });
+  rows.push({ n: rows.length + 1, hand: 'All hands', up: 'All', note: `Notes and links, ${notes} checked`, want: ['explained', 'explained'], got: badNote ? [badNote, ''] : ['explained', 'explained'], ok: !badNote && notes === count });
   return { rows, pass: rows.every(r => r.ok) };
 }
 
@@ -662,7 +781,7 @@ function barHTML() {
 
 function ruleLabel() {
   const R = Strategy.rules;
-  return [S.live.decks + 'D', chartName(), R.doubleAfterSplit && 'DAS', R.lateSurrender && 'LS', R.blackjackPays].filter(Boolean).join(' · ');
+  return [S.live.decks + 'D', chartName(), R.doubleAfterSplit && 'DAS', R.lateSurrender && S.live.surrender && 'LS', R.blackjackPays].filter(Boolean).join(' · ');
 }
 
 function uiRender() {
@@ -675,8 +794,21 @@ function uiRender() {
   $('shoebar').firstElementChild.style.width = (Shoe.used * 100).toFixed(1) + '%';
   $('shoebar').lastElementChild.style.left = Shoe.CUT * 100 + '%';
   const b = $('banner'), deciding = (S.phase === 'player' || S.phase === 'insurance') && !S.busy;
-  b.className = S.banner ? S.banner.kind : '';
-  b.textContent = S.banner ? S.banner.text : S.phase === 'bet' ? 'Place your bet' : deciding ? 'Your move' : '';
+  const why = S.banner && S.banner.why, open = !!why && S.settings.whyOpen;
+  b.className = (S.banner ? S.banner.kind : '') + (why ? ' why' : '');
+  $('verdict').textContent = S.banner ? S.banner.text : S.phase === 'bet' ? 'Place your bet' : deciding ? 'Your move' : '';
+  $('bWhy').hidden = !why;
+  $('bWhy').setAttribute('aria-expanded', String(open));
+  $('why').hidden = !open;
+  $('app').classList.toggle('whyopen', open);
+  if (why) {
+    $('whynote').textContent = why.note;
+    $('whycaveat').textContent = why.caveat || '';
+    $('whycaveat').hidden = !why.caveat;
+    const a = $('whylink');
+    a.hidden = !why.link;
+    if (why.link) { a.href = why.link.url; a.textContent = why.link.text; }
+  }
   $('hintrow').className = S.settings.showOptimal ? '' : 'off';
   $('bHint').disabled = !deciding;
   $('hinttxt').textContent = S.hint ? S.hint.reason : '';
@@ -700,6 +832,7 @@ let sheetKind = null, statsTab = 'session', customOpen = false;
 const START_OPTS = [50000, 100000, 250000, 500000];
 const SETTINGS_UI = [
   { k: 'h17', label: 'Dealer on soft 17', opts: [[false, 'Stand (S17)'], [true, 'Hit (H17)']] },
+  { k: 'surrender', label: 'Late surrender', opts: [[false, 'Off'], [true, 'On']], sub: () => 'On: you may give up half your bet as your first decision on the original hand.' },
   { k: 'min', label: 'Table minimum', opts: [500, 1000, 1500, 2500, 5000, 10000].map(v => [v, money(v)]), sub: () => `Table maximum ${money(S.settings.min * MAX_MULT)} (${MAX_MULT} × minimum)` },
   { k: 'start', label: 'Starting balance', opts: START_OPTS.map(v => [v, money(v)]), custom: true },
   { k: 'decks', label: 'Decks', opts: [4, 6, 8].map(v => [v, String(v)]) },
@@ -772,6 +905,7 @@ function wire() {
     else if (ACTIONS.includes(a)) act(a);
   });
   $('bHint').addEventListener('click', showHint);
+  $('bWhy').addEventListener('click', () => { S.settings.whyOpen = !S.settings.whyOpen; Store.save(); uiRender(); });
   $('bSet').addEventListener('click', () => { sheetKind = 'settings'; customOpen = false; openSheet(settingsHTML()); });
   $('bStats').addEventListener('click', () => { sheetKind = 'stats'; openSheet(statsHTML()); });
   $('sheet').addEventListener('click', async e => {
@@ -815,7 +949,8 @@ function boot() {
   }
 }
 
-globalThis.BJ = { Strategy, Hand, Shoe, S, Store, resolve, resolveInsurance, availability, selfTest, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
+globalThis.BJ = { Strategy, Hand, Shoe, S, Store, DEFAULTS, resolve, resolveInsurance, availability, selfTest,
+  Notes, LINKS, handKey, pageCaveat, getReasoningLink, getReasoningUrl, getStrategyNote, explain, explainInsurance, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
   headless() { sleep = () => Promise.resolve(); } };
 if (typeof document !== 'undefined') boot();
 </script>
