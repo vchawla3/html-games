@@ -97,3 +97,101 @@ test('a wrong move is graded and logged, a hinted one is not', async () => {
   await BJ.act('stand');
   assert.equal(S.session.graded, g + 1, 'hinted decision is not graded');
 });
+
+/* ---------- explanations: a note and a bjtheorem.com link after every decision ---------- */
+const BJT = 'https://bjtheorem.com';
+const why = () => ({ note: S.banner.why.noteId, url: S.banner.why.link && S.banner.why.link.url, kind: S.banner.kind });
+async function start(cards) { queue = cards.split(' '); S.bet = 0; BJ.addChip(1000); await BJ.deal(); }
+function finished() { assert.equal(S.phase, 'bet', 'round finished'); assert.equal(queue.length, 0, 'every stacked card was used'); }
+
+test('explanations: every cell has a note for the recommended action and a verified link or the fallback', () => {
+  const r = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, '../../scripts/check-notes.js')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /cells: 740 /);
+});
+
+test('explanations: getReasoningUrl and getStrategyNote by hand type', () => {
+  reset();
+  const c = s => s.split(',').map(r => ({ r, s: 0 })), u = r => ({ r, s: 0 });
+  assert.equal(BJ.getReasoningUrl(c('8,5'), u('3')), `${BJT}/hands/hard-13-vs-3`);
+  assert.equal(BJ.getReasoningUrl(c('10,6'), u('A')), `${BJT}/hands/hard-16-vs-a`);
+  assert.equal(BJ.getReasoningUrl(c('Q,6'), u('K')), `${BJT}/hands/hard-16-vs-10`, 'faces count as 10');
+  assert.equal(BJ.getReasoningUrl(c('A,7'), u('9')), `${BJT}/soft/soft-18`);
+  assert.equal(BJ.getReasoningUrl(c('K,Q'), u('6')), `${BJT}/pairs/pair-10s`, 'any two ten-value cards are a pair');
+  assert.equal(BJ.getReasoningUrl(c('A,A'), u('A')), `${BJT}/pairs/pair-aces`);
+  assert.equal(BJ.getReasoningUrl(c('10,7'), u('7')), `${BJT}/hands`, 'hard 17 has no page');
+  assert.equal(BJ.getReasoningUrl(c('3,4'), u('7')), `${BJT}/hands`, 'hard 7 has no page');
+  assert.equal(BJ.getReasoningUrl(c('A,4,6'), u('5')), `${BJT}/hands`, 'soft 21 has no page');
+  assert.equal(BJ.getReasoningLink(c('A,7'), u('9')).scope, 'hand');
+  assert.equal(BJ.getReasoningLink(c('8,5'), u('3')).scope, 'exact');
+  // Notes follow the chart and the context.
+  assert.equal(BJ.getStrategyNote(c('6,5'), u('A'), { chart: 'S17' }).id, 'hard-11-hit-vs-a');
+  assert.equal(BJ.getStrategyNote(c('6,5'), u('A'), { chart: 'H17' }).id, 'hard-11-double');
+  assert.equal(BJ.getStrategyNote(c('3,4,4'), u('5')).id, 'hard-9-11-hit', 'three cards cannot double');
+  assert.equal(BJ.getStrategyNote(c('10,6'), u('10')).id, 'hard-stiff-surrender');
+  assert.equal(BJ.getStrategyNote(c('10,2,4'), u('10')).id, 'hard-stiff-hit', 'surrender only as the first decision');
+  assert.equal(BJ.getStrategyNote(c('10,2'), u('3')).id, 'hard-12-vs-2-3');
+  assert.equal(BJ.getStrategyNote(c('A,7'), u('A')).id, 'soft-18-hit');
+  assert.equal(BJ.getStrategyNote(c('9,9'), u('7')).id, 'pair-9-vs-7');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17' }).id, 'pair-8-surrender-vs-a');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('A'), { chart: 'H17', fromSplit: true, handCount: 2 }).id, 'pair-8-split');
+  assert.equal(BJ.getStrategyNote(c('8,8'), u('10'), { fromSplit: true, handCount: 4 }).id, 'hard-stiff-hit', 'no split at the hand limit: explained as 16');
+  assert.equal(BJ.getStrategyNote(c('2,2'), u('5'), { fromSplit: true, handCount: 4 }).id, 'hard-low', 'no split at the hand limit: explained as 4');
+  assert.equal(BJ.getStrategyNote(c('5,5'), u('6'), { balance: 0, bet: 1000 }).id, 'hard-9-11-hit', 'cannot afford to double 5,5');
+});
+
+test('explanations: soft hand turns hard after a hit, and the link and note follow', async () => {
+  reset();
+  await start('A 9 5 7 8 3 2');                     // A,5 vs 9; hits 8 then 3; dealer 9,7 draws 2
+  await BJ.act('hit');                              // soft 16 vs 9
+  assert.deepEqual(why(), { note: 'soft-low-hit', url: `${BJT}/soft/soft-16`, kind: 'ok' });
+  await BJ.act('hit');                              // A,5,8 is hard 14 vs 9
+  assert.deepEqual(why(), { note: 'hard-stiff-hit', url: `${BJT}/hands/hard-14-vs-9`, kind: 'ok' });
+  await BJ.act('stand');                            // A,5,8,3 is hard 17 vs 9: no page, falls back
+  assert.deepEqual(why(), { note: 'hard-high-stand', url: `${BJT}/hands`, kind: 'ok' });
+  finished();
+  assert.equal(S.banner.why.note, BJ.Notes.list.find(n => n.id === 'hard-high-stand').text, 'the note stays up after the round');
+});
+
+test('explanations: splits explain the split, then each resulting hand; doubles explain the double', async () => {
+  reset();
+  await start('8 6 8 10 3 9 2 K');                  // 8,8 vs 6; hands get 3 and 2; dealer 16 draws K
+  await BJ.act('split');
+  assert.deepEqual(why(), { note: 'pair-8-split', url: `${BJT}/pairs/pair-8s`, kind: 'ok' });
+  await BJ.act('double');                           // 8,3 = 11 vs 6, doubling after split
+  assert.deepEqual(why(), { note: 'hard-11-double', url: `${BJT}/hands/hard-11-vs-6`, kind: 'ok' });
+  await BJ.act('stand');                            // 8,2 = 10 vs 6: should double
+  assert.deepEqual(why(), { note: 'hard-10-double', url: `${BJT}/hands/hard-10-vs-6`, kind: 'bad' });
+  finished();
+
+  reset();
+  await start('A 6 A 10 9 K 5');                    // A,A vs 6: split aces get one card each, no more decisions
+  await BJ.act('split');
+  assert.deepEqual(why(), { note: 'pair-a-split', url: `${BJT}/pairs/pair-aces`, kind: 'ok' });
+  finished();
+  assert.deepEqual(why(), { note: 'pair-a-split', url: `${BJT}/pairs/pair-aces`, kind: 'ok' }, 'still explains the split');
+
+  reset();
+  await start('6 5 5 10 9 10');                     // 6,5 vs 5 doubles to 20; dealer 15 busts
+  await BJ.act('double');
+  assert.deepEqual(why(), { note: 'hard-11-double', url: `${BJT}/hands/hard-11-vs-5`, kind: 'ok' });
+  finished();
+});
+
+test('explanations: insurance gets a note and no link; a new round clears the panel', async () => {
+  reset();
+  queue = '10 A 10 K'.split(' ');
+  S.bet = 0; BJ.addChip(1000);
+  await BJ.deal();
+  await BJ.answerInsurance(false);
+  assert.equal(S.banner.why.noteId, 'insurance');
+  assert.equal(S.banner.why.link, null);
+  finished();
+  queue = '10 7 9 K'.split(' ');                  // 19 vs 7; dealer stands on 17
+  S.bet = 0; BJ.addChip(1000);
+  await BJ.deal();
+  assert.equal(S.banner, null, 'no explanation before the first decision of a round');
+  await BJ.act('stand');
+  finished();
+  assert.deepEqual(why(), { note: 'hard-high-stand', url: `${BJT}/hands`, kind: 'ok' }, 'hard 19 has no page: /hands');
+});

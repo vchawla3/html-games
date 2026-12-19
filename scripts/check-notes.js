@@ -1,89 +1,76 @@
 #!/usr/bin/env node
-// Check that every strategy cell gets an explanation note whose action matches the chart.
-// For each chart (S17, H17), hand type, row and dealer upcard this follows the code's fallback chain
-// (e.g. surrender -> hit, double -> stand, split -> play as a hard total) and requires a note for every
-// action the trainer could recommend there, keyed by that action.
+// Check the trainer's explanations through its own getStrategyNote() and getReasoningUrl() (loaded from
+// blackjack/index.html, not a copy of the logic):
+//   1. Every cell the game can produce (hard 4-21, soft 13-21, pairs 2,2 to A,A, each against 2-10 and A),
+//      on both charts, gets a note whose action is the action the trainer recommends for that cell.
+//   2. Every two- and three-card hand, in every context (split, hand limit, low balance), on both charts,
+//      gets a note for the recommended action, including fallbacks such as "surrender, else hit".
+//   3. Every cell links to its verified bjtheorem.com page, or to the /hands fallback where the link check
+//      found none (scripts/link-results/site.json).
 //
-// Usage: node scripts/check-notes.js [--list]   (--list prints the note chosen for every cell)
+// Usage: node scripts/check-notes.js [--list]   (--list prints the note and link for every cell)
 const fs = require('fs');
 const path = require('path');
+const { loadGame, gameScript } = require('../tests/helpers/load-game');
+const { allHands } = require('./verify-links');
 
-const ROOT = path.join(__dirname, '..');
-const strategy = JSON.parse(fs.readFileSync(path.join(ROOT, 'blackjack/src/strategy.json'), 'utf8'));
-const { notes } = JSON.parse(fs.readFileSync(path.join(ROOT, 'design/strategy-notes.json'), 'utf8'));
-const UPS = strategy.upcards;                       // ["2".."10","A"]
-const PAIR_ROWS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+const BJ = loadGame('blackjack', 'BJ');
+BJ.Strategy.load(gameScript('blackjack').html.match(/<script type="application\/json" id="strategy">([\s\S]*?)<\/script>/)[1]);
+const UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+const card = r => ({ r, s: 0 });
+const FIRST = { fromSplit: false, splitAces: false, handCount: 1, balance: 1e9, bet: 1000 };
+const problems = [], listing = [], used = new Set();
 
-// "4-8", "2,7-A", "15,16" -> list of keys, in the order of `order`.
-function expand(spec, order) {
-  const out = new Set();
-  for (const part of String(spec).split(',')) {
-    const [a, b] = part.split('-');
-    if (b === undefined) { out.add(a); continue; }
-    const i = order.indexOf(a), j = order.indexOf(b);
-    if (i < 0 || j < 0 || j < i) throw new Error(`bad range ${part}`);
-    for (let k = i; k <= j; k++) out.add(order[k]);
-  }
-  for (const k of out) if (!order.includes(k)) throw new Error(`bad key ${k} in ${spec}`);
-  return out;
-}
-const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
-const ROW_ORDER = { hard: span(4, 21), soft: span(12, 21), pairs: PAIR_ROWS };
-const compiled = notes.map(n => ({ ...n, rowSet: expand(n.rows, ROW_ORDER[n.table]), upSet: expand(n.ups, UPS) }));
-
-function find(table, row, up, action) {
-  return compiled.find(n => n.table === table && n.action === action && n.rowSet.has(row) && n.upSet.has(up)) || null;
-}
-// A pair whose recommended action has no pair note is explained as its total (A,A as soft 12),
-// e.g. 5,5 that can't be doubled is explained as hard 10.
-function noteFor(table, row, up, action) {
-  return find(table, row, up, action) ||
-    (table === 'pairs' ? (row === 'A' ? find('soft', '12', up, action) : find('hard', String(2 * +row), up, action)) : null);
-}
-
-// Every (table, row, action) the trainer can recommend for one cell, primary first.
-function chain(chart, table, row, col) {
-  const out = [];
-  let code = strategy.strategies[chart][table][row][col], t = table, r = row;
-  for (let hops = 0; hops < 5 && code; hops++) {
-    const def = strategy.codes[code];
-    out.push({ table: t, row: r, action: def.action, code, primary: hops === 0 });
-    if (!def.fallback) break;
-    if (def.fallback === 'lookupAsHard') {
-      // A pair that can't be split is played as its total: A,A as soft 12, others as hard.
-      [t, r] = row === 'A' ? ['soft', '12'] : ['hard', String(2 * +row)];
-      code = strategy.strategies[chart][t][r][col];
-    } else code = def.fallback;
-  }
-  // Every action falls through to "stand" if nothing else is available (e.g. hard 21).
-  return out;
-}
-
-const problems = [], used = new Set(), listing = [];
-let cells = 0, lookups = 0;
+// 1. The cells. Hard 4 is only ever dealt as 2,2, so it is reached as a pair that can't be split.
+const siteRows = JSON.parse(fs.readFileSync(path.join(__dirname, 'link-results/site.json'), 'utf8'));
+const verified = new Map(siteRows.filter(r => r.result === 'PASS').map(r => [`${r.key}|${r.up}`, r.url]));
+let cells = 0, exact = 0, perHand = 0, fallback = 0;
 for (const chart of ['S17', 'H17']) {
-  for (const table of ['hard', 'soft', 'pairs']) {
-    for (const row of ROW_ORDER[table]) {
-      UPS.forEach((up, col) => {
-        cells++;
-        for (const step of chain(chart, table, row, col)) {
-          lookups++;
-          const n = noteFor(step.table, step.row, up, step.action);
-          if (!n) { problems.push(`${chart} ${table} ${row} vs ${up}: no note for ${step.action} (${step.table} ${step.row}, code ${step.code})`); continue; }
-          if (n.action !== step.action) problems.push(`${chart} ${table} ${row} vs ${up}: note ${n.id} is for ${n.action}, chart says ${step.action}`);
-          used.add(n.id);
-          if (step.primary) listing.push(`${chart}\t${table}\t${row}\t${up}\t${step.code}\t${n.id}`);
-        }
-      });
+  for (const h of allHands()) {
+    const cards = h.cards.map(card);
+    const ctx = { ...FIRST, chart, ...(h.key === 'hard-4' ? { fromSplit: true, handCount: 4 } : {}) };
+    for (const up of UPS) {
+      cells++;
+      const r = BJ.resolve(cards, card(up), ctx), n = BJ.getStrategyNote(cards, card(up), ctx);
+      const where = `${chart} ${h.key} vs ${up}`;
+      if (!n) { problems.push(`${where}: no note for ${r.action}`); continue; }
+      if (n.action !== r.action) problems.push(`${where}: note ${n.id} is for ${n.action}, trainer recommends ${r.action}`);
+      used.add(n.id);
+      if (chart === 'S17') {
+        const url = BJ.getReasoningUrl(cards, card(up)), want = verified.get(`${h.key}|${up}`);
+        const k = BJ.handKey(cards).key;   // the hand as the game sees it (hard 4 is the pair 2,2)
+        const wantGame = verified.get(`${k}|${up}`) || 'https://bjtheorem.com/hands';
+        if (url !== wantGame) problems.push(`${h.key} vs ${up}: links ${url}, verified page is ${wantGame}`);
+        if (url.endsWith('/hands')) fallback++; else if (url.includes('-vs-')) exact++; else perHand++;
+        listing.push(`${h.key}\t${up}\t${r.label}\t${r.action}\t${n.id}\t${url}${want || k === h.key ? '' : '  (as ' + k + ')'}`);
+      }
     }
   }
 }
-const unused = compiled.filter(n => !used.has(n.id)).map(n => n.id);
-const dupIds = compiled.map(n => n.id).filter((id, i, a) => a.indexOf(id) !== i);
 
-if (process.argv.includes('--list')) console.log(['chart\ttable\trow\tup\tcode\tnote', ...listing].join('\n'));
-console.log(`${notes.length} notes; ${cells} chart cells (2 charts); ${lookups} recommendation lookups including fallbacks`);
-if (unused.length) console.log('unused notes: ' + unused.join(', '));
-if (dupIds.length) problems.push('duplicate note ids: ' + dupIds.join(', '));
-if (problems.length) { console.log(`FAIL: ${problems.length} problems\n  ` + problems.join('\n  ')); process.exit(1); }
-console.log('PASS: every cell and every fallback action has a note whose action matches the chart');
+// 2. Every reachable hand in every context.
+const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+const ctxs = [{}, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
+const hands = [];
+for (let a = 0; a < 10; a++) for (let b = a; b < 10; b++) { hands.push([ranks[a], ranks[b]]); for (let c = b; c < 10; c++) hands.push([ranks[a], ranks[b], ranks[c]]); }
+let lookups = 0;
+for (const chart of ['S17', 'H17']) for (const h of hands) {
+  const cards = h.map(card);
+  if (BJ.Hand.info(cards).total >= 21) continue;
+  for (const up of UPS) for (const c of ctxs) {
+    const ctx = { ...FIRST, ...c, chart };
+    const r = BJ.resolve(cards, card(up), ctx), n = BJ.getStrategyNote(cards, card(up), ctx);
+    lookups++;
+    if (!n || n.action !== r.action) problems.push(`${chart} ${h.join(',')} vs ${up} ${JSON.stringify(c)}: ${n ? 'note ' + n.id + ' is for ' + n.action : 'no note'}, trainer recommends ${r.action}`);
+    else used.add(n.id);
+  }
+}
+
+const unused = BJ.Notes.list.map(n => n.id).filter(id => !used.has(id));
+if (process.argv.includes('--list')) console.log(['cell\tup\tlabel\taction\tnote\tlink', ...listing].join('\n'));
+console.log(`cells: ${cells} (${cells / 2} per chart, S17 and H17), each with a note matching the recommended action`);
+console.log(`links: ${exact} exact hand+upcard pages, ${perHand} one-per-hand pages, ${fallback} fall back to /hands`);
+console.log(`every 2- and 3-card hand in 5 contexts: ${lookups} lookups`);
+if (unused.length) problems.push('notes never used: ' + unused.join(', '));
+if (problems.length) { console.log(`FAIL: ${problems.length} problems\n  ` + problems.slice(0, 40).join('\n  ')); process.exit(1); }
+console.log(`PASS: ${BJ.Notes.list.length} notes, all used; every note matches the recommended action and every link matches the link check`);

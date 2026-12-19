@@ -58,9 +58,19 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 #shoebar u{position:absolute;top:0;bottom:0;width:2px;background:var(--gold)}
 
 /* coaching */
-#banner{flex:none;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 10px;font-size:14.5px;line-height:1.2;font-weight:600;color:var(--dim);background:rgba(0,0,0,.18)}
+#banner{flex:none;border-radius:12px;color:var(--dim);background:rgba(0,0,0,.18);overflow:hidden}
 #banner.ok{background:var(--ok);color:#fff}
 #banner.bad{background:var(--bad);color:#fff}
+#banner .top{height:48px;display:flex;align-items:center;gap:8px;padding:2px 2px 2px 12px}
+#verdict{flex:1;min-width:0;text-align:center;font-size:14.5px;line-height:1.2;font-weight:600}
+#bWhy{flex:none;width:68px;height:44px;border-radius:10px;background:rgba(0,0,0,.22);color:#fff;font-weight:700;font-size:14.5px}
+#bWhy[aria-expanded="true"]{background:rgba(0,0,0,.38)}
+#banner.why #verdict{text-align:left}
+#why{padding:0 12px 4px;font-size:13px;line-height:1.3}
+#why p{margin:0}
+#why a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
+#why a::after{content:"\2197";margin-left:4px}
+#app.whyopen #dealer{flex:.8 1 0}
 #hintrow{flex:none;height:48px;display:flex;gap:8px;align-items:stretch}
 #hintrow.off{visibility:hidden}
 #bHint{flex:none;width:112px;border-radius:12px;background:transparent;border:1.5px solid var(--gold);color:var(--gold);font-weight:700}
@@ -115,6 +125,8 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
 #fatal h1{font:700 22px Georgia,serif}
 #fatal pre{white-space:pre-wrap;font-size:13px;color:#ffab9e}
 @media (max-height:640px){.hand.lg,.dealer{--cw:50px;--ch:71px;--fs:17px}#bar{height:104px;grid-template-rows:48px 48px}}
+@media (max-height:760px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:42px;--ch:60px;--fs:15px}#app.whyopen .zone{gap:3px}#app.whyopen #why{font-size:12.5px}}
+@media (max-height:600px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:34px;--ch:48px;--fs:12px}#app.whyopen .hand.sm{--cw:30px;--ch:43px;--fs:11px}#app.whyopen .zone{gap:1px}#app.whyopen .zlabel{display:none}#app.whyopen #why{font-size:12px;line-height:1.25}}
 @media (prefers-reduced-motion:reduce){.card.in{animation:none}}
 </style>
 </head>
@@ -131,7 +143,7 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
   <section class="zone" id="dealer"></section>
   <div id="shoebar" aria-label="Shoe penetration"><i></i><u></u></div>
   <section class="zone" id="player"></section>
-  <div id="banner" role="status" aria-live="polite"></div>
+  <div id="banner"><div class="top"><div id="verdict" role="status" aria-live="polite"></div><button id="bWhy" aria-expanded="false" aria-controls="why" hidden>Why?</button></div><div id="why" hidden><p id="whynote"></p><a id="whylink" target="_blank" rel="noopener noreferrer"></a></div></div>
   <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
   <div id="bar"></div>
 </div>
@@ -388,6 +400,425 @@ function resolveInsurance(evenMoney) {
   return { action: 'decline', code: null, table: 'insurance', label, reason: `${label}: Decline (basic strategy never takes insurance)`, hops: 0 };
 }
 
+/* ================= explanations (pure, no DOM) ================= */
+// NOTES: why each recommended play is right (src/notes.json). LINKS: bjtheorem.com pages that passed
+// scripts/verify-links.js, one per hand|upcard cell (src/links.json); any other cell links to LINKS.fallback.
+const NOTES = {
+  "about": "Explanations shown after every decision. A note applies to its hand type (table), the rows and dealer upcards listed, and the action the trainer recommends there; the first match wins. Pair rows use the pair key (A, 2-10). A pair whose action has no pair note uses the note for its total (A,A as soft 12). Every chart cell and fallback is covered: see scripts/check-notes.js.",
+  "insurance": {
+    "insurance": "Insurance is a side bet that the dealer has blackjack. It pays 2 to 1, but the hole card is a ten less than a third of the time, so over many hands it loses money.",
+    "evenMoney": "Even money is insurance on your blackjack: it swaps a 3 to 2 win for a sure 1 to 1. The dealer has blackjack too seldom for that to pay: declining wins 3 to 2 about seven times in ten and pushes otherwise, which is worth more on average."
+  },
+  "notes": [
+    { "id": "hard-low", "table": "hard", "rows": "4-8", "ups": "2-A", "action": "hit",
+      "text": "No single card can bust a total of 8 or less, and a total this low almost never wins if you stand, so hitting can only help." },
+
+    { "id": "hard-9-double", "table": "hard", "rows": "9", "ups": "3-6", "action": "double",
+      "text": "Dealer 3 to 6 is likely to finish low or bust, and a 9 often becomes 19 with one card, so get more money out while you're ahead." },
+    { "id": "hard-9-hit", "table": "hard", "rows": "9", "ups": "2,7-A", "action": "hit",
+      "text": "A 2 or a strong upcard gives the dealer too good a chance of a solid total for 9 to be worth doubling, so just take a card." },
+    { "id": "hard-10-double", "table": "hard", "rows": "10", "ups": "2-9", "action": "double",
+      "text": "Any ten-value card turns 10 into 20, which beats a dealer showing 9 or less, so doubling puts more money on a hand you're favored to win." },
+    { "id": "hard-10-hit", "table": "hard", "rows": "10", "ups": "10,A", "action": "hit",
+      "text": "A dealer 10 or ace is as strong as your 10, so doubling risks too much; hit and keep the option to draw again." },
+    { "id": "hard-11-double", "table": "hard", "rows": "11", "ups": "2-A", "action": "double",
+      "text": "11 is the best doubling hand: a ten makes 21 and almost any card leaves you a strong total, so you're favored against every upcard you double against." },
+    { "id": "hard-11-hit-vs-a", "table": "hard", "rows": "11", "ups": "A", "action": "hit",
+      "text": "When the dealer stands on soft 17, an ace up is just strong enough that doubling 11 loses slightly more than hitting does." },
+
+    { "id": "hard-9-11-hit", "table": "hard", "rows": "9-11", "ups": "2-A", "action": "hit",
+      "text": "Doubling would be best here, but it isn't available now (only on your first two cards, and only with enough balance). No card can bust 11 or less, so hit." },
+    { "id": "hard-12-vs-2-3", "table": "hard", "rows": "12", "ups": "2,3", "action": "hit",
+      "text": "Dealer 2 or 3 busts less often than 4 to 6, and only a ten-value card busts your 12, so hitting wins more than standing here." },
+    { "id": "hard-stiff-stand", "table": "hard", "rows": "12-16", "ups": "2-6", "action": "stand",
+      "text": "The dealer must draw to a weak card and busts often, so standing lets them take the risk; hitting a stiff total busts you more often than it helps." },
+    { "id": "hard-stiff-surrender", "table": "hard", "rows": "15,16", "ups": "9-A", "action": "surrender",
+      "text": "15 or 16 against a strong upcard loses well over half the time, so giving up half your bet now costs less than playing it out." },
+    { "id": "hard-stiff-hit", "table": "hard", "rows": "12-16", "ups": "7-A", "action": "hit",
+      "text": "A dealer 7 or higher usually reaches 17 or more, so a stiff total almost always loses if you stand; hitting gives you a better chance despite the bust risk." },
+    { "id": "hard-17-surrender-vs-a", "table": "hard", "rows": "17", "ups": "A", "action": "surrender",
+      "text": "When the dealer hits soft 17, an ace up beats 17 so often that surrendering half the bet loses less than standing." },
+    { "id": "hard-high-stand", "table": "hard", "rows": "17-21", "ups": "2-A", "action": "stand",
+      "text": "From 17 up, another card busts you more often than it improves you, so stand and make the dealer beat your total." },
+
+    { "id": "soft-low-double", "table": "soft", "rows": "12-17", "ups": "3-6", "action": "double",
+      "text": "A soft hand can't bust with one card, and the dealer's weak upcard makes them likely to bust, so this is a cheap spot to put more money out." },
+    { "id": "soft-low-hit", "table": "soft", "rows": "12-17", "ups": "2-A", "action": "hit",
+      "text": "A soft total of 17 or less rarely wins if you stand, and one card can't bust it because the ace can count as 1, so take a free shot at improving." },
+    { "id": "soft-18-double", "table": "soft", "rows": "18", "ups": "2-6", "action": "double",
+      "text": "Soft 18 is good, but against a weak upcard the dealer busts often enough that doubling earns more; the ace keeps you safe from busting on the one card." },
+    { "id": "soft-18-stand-weak", "table": "soft", "rows": "18", "ups": "2-6", "action": "stand",
+      "text": "Against a weak upcard 18 is a strong total and the dealer is likely to bust or finish lower, so stand (double instead when the rules and your cards allow it)." },
+    { "id": "soft-18-stand", "table": "soft", "rows": "18", "ups": "7,8", "action": "stand",
+      "text": "A dealer 7 or 8 most often ends on 17 or 18, which your 18 already beats or ties, so stand and keep your total." },
+    { "id": "soft-18-hit", "table": "soft", "rows": "18", "ups": "9,10,A", "action": "hit",
+      "text": "A dealer 9, 10 or ace usually ends on 19 or better, so 18 is an underdog; you can't bust on one card and you improve often enough to make hitting worth it." },
+    { "id": "soft-19-double-vs-6", "table": "soft", "rows": "19", "ups": "6", "action": "double",
+      "text": "When the dealer hits soft 17, a 6 up busts so often that doubling soft 19 earns slightly more than standing on it." },
+    { "id": "soft-high-stand", "table": "soft", "rows": "19-21", "ups": "2-A", "action": "stand",
+      "text": "Soft 19 or better is already a winning total, and hitting is more likely to make it worse than better." },
+
+    { "id": "pair-a-split", "table": "pairs", "rows": "A", "ups": "2-A", "action": "split",
+      "text": "Two aces together make a weak soft 12, but each ace on its own starts at 11, where any ten makes 21. Two strong starts beat one poor hand." },
+    { "id": "pair-8-surrender-vs-a", "table": "pairs", "rows": "8", "ups": "A", "action": "surrender",
+      "text": "When the dealer hits soft 17, 8,8 against an ace loses so much either way that surrendering half the bet is the cheapest option." },
+    { "id": "pair-8-split", "table": "pairs", "rows": "8", "ups": "2-A", "action": "split",
+      "text": "16 is the worst total in blackjack. Two hands that each start with an 8 lose far less than one 16, even against strong upcards." },
+    { "id": "pair-10-stand", "table": "pairs", "rows": "10", "ups": "2-A", "action": "stand",
+      "text": "20 wins most hands as it is. Splitting breaks one very strong hand into two hands that each start with a 10 and are weaker." },
+    { "id": "pair-5-double", "table": "pairs", "rows": "5", "ups": "2-9", "action": "double",
+      "text": "Never split 5s: two hands starting with a 5 are poor, while a 10 is a strong doubling hand against a dealer showing 9 or less." },
+    { "id": "pair-5-hit", "table": "pairs", "rows": "5", "ups": "10,A", "action": "hit",
+      "text": "Never split 5s. Play them as hard 10, which is too weak to double against a dealer 10 or ace, so hit." },
+    { "id": "pair-9-vs-7", "table": "pairs", "rows": "9", "ups": "7", "action": "stand",
+      "text": "A dealer 7 most often ends on 17, which your 18 already beats, so keep the 18 rather than splitting it." },
+    { "id": "pair-9-stand-strong", "table": "pairs", "rows": "9", "ups": "10,A", "action": "stand",
+      "text": "Against a 10 or ace, 18 is behind but two hands starting with 9 would be too, and splitting doubles the money at risk; standing loses less." },
+    { "id": "pair-9-split", "table": "pairs", "rows": "9", "ups": "2-6,8,9", "action": "split",
+      "text": "18 is beatable from these upcards; two hands that each start with a 9 win more in total than one 18." },
+    { "id": "pair-7-split", "table": "pairs", "rows": "7", "ups": "2-7", "action": "split",
+      "text": "14 is a poor stiff total. Against a dealer showing 7 or less, two hands that each start with a 7 do better than one 14." },
+    { "id": "pair-6-split", "table": "pairs", "rows": "6", "ups": "2-6", "action": "split",
+      "text": "12 is a weak stiff total. Against a weak upcard, two hands starting with a 6, with the chance to double after splitting, do better than one 12." },
+    { "id": "pair-4-split", "table": "pairs", "rows": "4", "ups": "5,6", "action": "split",
+      "text": "Splitting 4s pays only against a dealer 5 or 6, and only because you can double after the split when you draw a 5, 6 or 7." },
+    { "id": "pair-small-split", "table": "pairs", "rows": "2,3", "ups": "2-7", "action": "split",
+      "text": "2,2 or 3,3 makes a poor 4 or 6. Against a dealer showing 7 or less, two hands that can each be doubled after the split do better." },
+    { "id": "pair-stiff-hit", "table": "pairs", "rows": "2,3,4,6,7", "ups": "2-A", "action": "hit",
+      "text": "Splitting here just puts two weak hands against a dealer card that's too strong or not weak enough; play the total and hit." }
+  ]
+};
+const LINKS = {
+ "about": "Generated by node scripts/verify-links.js links from scripts/link-results/site.json: one verified bjtheorem.com page per hand|upcard cell. Cells not listed link to the fallback. Do not edit by hand.",
+ "checked": "2026-12-19",
+ "base": "https://bjtheorem.com",
+ "fallback": "/hands",
+ "pages": {
+  "hard-9|2": "/hands/hard-9-vs-2",
+  "hard-9|3": "/hands/hard-9-vs-3",
+  "hard-9|4": "/hands/hard-9-vs-4",
+  "hard-9|5": "/hands/hard-9-vs-5",
+  "hard-9|6": "/hands/hard-9-vs-6",
+  "hard-9|7": "/hands/hard-9-vs-7",
+  "hard-9|8": "/hands/hard-9-vs-8",
+  "hard-9|9": "/hands/hard-9-vs-9",
+  "hard-9|10": "/hands/hard-9-vs-10",
+  "hard-9|A": "/hands/hard-9-vs-a",
+  "hard-10|2": "/hands/hard-10-vs-2",
+  "hard-10|3": "/hands/hard-10-vs-3",
+  "hard-10|4": "/hands/hard-10-vs-4",
+  "hard-10|5": "/hands/hard-10-vs-5",
+  "hard-10|6": "/hands/hard-10-vs-6",
+  "hard-10|7": "/hands/hard-10-vs-7",
+  "hard-10|8": "/hands/hard-10-vs-8",
+  "hard-10|9": "/hands/hard-10-vs-9",
+  "hard-10|10": "/hands/hard-10-vs-10",
+  "hard-10|A": "/hands/hard-10-vs-a",
+  "hard-11|2": "/hands/hard-11-vs-2",
+  "hard-11|3": "/hands/hard-11-vs-3",
+  "hard-11|4": "/hands/hard-11-vs-4",
+  "hard-11|5": "/hands/hard-11-vs-5",
+  "hard-11|6": "/hands/hard-11-vs-6",
+  "hard-11|7": "/hands/hard-11-vs-7",
+  "hard-11|8": "/hands/hard-11-vs-8",
+  "hard-11|9": "/hands/hard-11-vs-9",
+  "hard-11|10": "/hands/hard-11-vs-10",
+  "hard-11|A": "/hands/hard-11-vs-a",
+  "hard-12|2": "/hands/hard-12-vs-2",
+  "hard-12|3": "/hands/hard-12-vs-3",
+  "hard-12|4": "/hands/hard-12-vs-4",
+  "hard-12|5": "/hands/hard-12-vs-5",
+  "hard-12|6": "/hands/hard-12-vs-6",
+  "hard-12|7": "/hands/hard-12-vs-7",
+  "hard-12|8": "/hands/hard-12-vs-8",
+  "hard-12|9": "/hands/hard-12-vs-9",
+  "hard-12|10": "/hands/hard-12-vs-10",
+  "hard-12|A": "/hands/hard-12-vs-a",
+  "hard-13|2": "/hands/hard-13-vs-2",
+  "hard-13|3": "/hands/hard-13-vs-3",
+  "hard-13|4": "/hands/hard-13-vs-4",
+  "hard-13|5": "/hands/hard-13-vs-5",
+  "hard-13|6": "/hands/hard-13-vs-6",
+  "hard-13|7": "/hands/hard-13-vs-7",
+  "hard-13|8": "/hands/hard-13-vs-8",
+  "hard-13|9": "/hands/hard-13-vs-9",
+  "hard-13|10": "/hands/hard-13-vs-10",
+  "hard-13|A": "/hands/hard-13-vs-a",
+  "hard-14|2": "/hands/hard-14-vs-2",
+  "hard-14|3": "/hands/hard-14-vs-3",
+  "hard-14|4": "/hands/hard-14-vs-4",
+  "hard-14|5": "/hands/hard-14-vs-5",
+  "hard-14|6": "/hands/hard-14-vs-6",
+  "hard-14|7": "/hands/hard-14-vs-7",
+  "hard-14|8": "/hands/hard-14-vs-8",
+  "hard-14|9": "/hands/hard-14-vs-9",
+  "hard-14|10": "/hands/hard-14-vs-10",
+  "hard-14|A": "/hands/hard-14-vs-a",
+  "hard-15|2": "/hands/hard-15-vs-2",
+  "hard-15|3": "/hands/hard-15-vs-3",
+  "hard-15|4": "/hands/hard-15-vs-4",
+  "hard-15|5": "/hands/hard-15-vs-5",
+  "hard-15|6": "/hands/hard-15-vs-6",
+  "hard-15|7": "/hands/hard-15-vs-7",
+  "hard-15|8": "/hands/hard-15-vs-8",
+  "hard-15|9": "/hands/hard-15-vs-9",
+  "hard-15|10": "/hands/hard-15-vs-10",
+  "hard-15|A": "/hands/hard-15-vs-a",
+  "hard-16|2": "/hands/hard-16-vs-2",
+  "hard-16|3": "/hands/hard-16-vs-3",
+  "hard-16|4": "/hands/hard-16-vs-4",
+  "hard-16|5": "/hands/hard-16-vs-5",
+  "hard-16|6": "/hands/hard-16-vs-6",
+  "hard-16|7": "/hands/hard-16-vs-7",
+  "hard-16|8": "/hands/hard-16-vs-8",
+  "hard-16|9": "/hands/hard-16-vs-9",
+  "hard-16|10": "/hands/hard-16-vs-10",
+  "hard-16|A": "/hands/hard-16-vs-a",
+  "soft-13|2": "/soft/soft-13",
+  "soft-13|3": "/soft/soft-13",
+  "soft-13|4": "/soft/soft-13",
+  "soft-13|5": "/soft/soft-13",
+  "soft-13|6": "/soft/soft-13",
+  "soft-13|7": "/soft/soft-13",
+  "soft-13|8": "/soft/soft-13",
+  "soft-13|9": "/soft/soft-13",
+  "soft-13|10": "/soft/soft-13",
+  "soft-13|A": "/soft/soft-13",
+  "soft-14|2": "/soft/soft-14",
+  "soft-14|3": "/soft/soft-14",
+  "soft-14|4": "/soft/soft-14",
+  "soft-14|5": "/soft/soft-14",
+  "soft-14|6": "/soft/soft-14",
+  "soft-14|7": "/soft/soft-14",
+  "soft-14|8": "/soft/soft-14",
+  "soft-14|9": "/soft/soft-14",
+  "soft-14|10": "/soft/soft-14",
+  "soft-14|A": "/soft/soft-14",
+  "soft-15|2": "/soft/soft-15",
+  "soft-15|3": "/soft/soft-15",
+  "soft-15|4": "/soft/soft-15",
+  "soft-15|5": "/soft/soft-15",
+  "soft-15|6": "/soft/soft-15",
+  "soft-15|7": "/soft/soft-15",
+  "soft-15|8": "/soft/soft-15",
+  "soft-15|9": "/soft/soft-15",
+  "soft-15|10": "/soft/soft-15",
+  "soft-15|A": "/soft/soft-15",
+  "soft-16|2": "/soft/soft-16",
+  "soft-16|3": "/soft/soft-16",
+  "soft-16|4": "/soft/soft-16",
+  "soft-16|5": "/soft/soft-16",
+  "soft-16|6": "/soft/soft-16",
+  "soft-16|7": "/soft/soft-16",
+  "soft-16|8": "/soft/soft-16",
+  "soft-16|9": "/soft/soft-16",
+  "soft-16|10": "/soft/soft-16",
+  "soft-16|A": "/soft/soft-16",
+  "soft-17|2": "/soft/soft-17",
+  "soft-17|3": "/soft/soft-17",
+  "soft-17|4": "/soft/soft-17",
+  "soft-17|5": "/soft/soft-17",
+  "soft-17|6": "/soft/soft-17",
+  "soft-17|7": "/soft/soft-17",
+  "soft-17|8": "/soft/soft-17",
+  "soft-17|9": "/soft/soft-17",
+  "soft-17|10": "/soft/soft-17",
+  "soft-17|A": "/soft/soft-17",
+  "soft-18|2": "/soft/soft-18",
+  "soft-18|3": "/soft/soft-18",
+  "soft-18|4": "/soft/soft-18",
+  "soft-18|5": "/soft/soft-18",
+  "soft-18|6": "/soft/soft-18",
+  "soft-18|7": "/soft/soft-18",
+  "soft-18|8": "/soft/soft-18",
+  "soft-18|9": "/soft/soft-18",
+  "soft-18|10": "/soft/soft-18",
+  "soft-18|A": "/soft/soft-18",
+  "soft-19|2": "/soft/soft-19",
+  "soft-19|3": "/soft/soft-19",
+  "soft-19|4": "/soft/soft-19",
+  "soft-19|5": "/soft/soft-19",
+  "soft-19|6": "/soft/soft-19",
+  "soft-19|7": "/soft/soft-19",
+  "soft-19|8": "/soft/soft-19",
+  "soft-19|9": "/soft/soft-19",
+  "soft-19|10": "/soft/soft-19",
+  "soft-19|A": "/soft/soft-19",
+  "soft-20|2": "/soft/soft-20",
+  "soft-20|3": "/soft/soft-20",
+  "soft-20|4": "/soft/soft-20",
+  "soft-20|5": "/soft/soft-20",
+  "soft-20|6": "/soft/soft-20",
+  "soft-20|7": "/soft/soft-20",
+  "soft-20|8": "/soft/soft-20",
+  "soft-20|9": "/soft/soft-20",
+  "soft-20|10": "/soft/soft-20",
+  "soft-20|A": "/soft/soft-20",
+  "pair-2|2": "/pairs/pair-2s",
+  "pair-2|3": "/pairs/pair-2s",
+  "pair-2|4": "/pairs/pair-2s",
+  "pair-2|5": "/pairs/pair-2s",
+  "pair-2|6": "/pairs/pair-2s",
+  "pair-2|7": "/pairs/pair-2s",
+  "pair-2|8": "/pairs/pair-2s",
+  "pair-2|9": "/pairs/pair-2s",
+  "pair-2|10": "/pairs/pair-2s",
+  "pair-2|A": "/pairs/pair-2s",
+  "pair-3|2": "/pairs/pair-3s",
+  "pair-3|3": "/pairs/pair-3s",
+  "pair-3|4": "/pairs/pair-3s",
+  "pair-3|5": "/pairs/pair-3s",
+  "pair-3|6": "/pairs/pair-3s",
+  "pair-3|7": "/pairs/pair-3s",
+  "pair-3|8": "/pairs/pair-3s",
+  "pair-3|9": "/pairs/pair-3s",
+  "pair-3|10": "/pairs/pair-3s",
+  "pair-3|A": "/pairs/pair-3s",
+  "pair-4|2": "/pairs/pair-4s",
+  "pair-4|3": "/pairs/pair-4s",
+  "pair-4|4": "/pairs/pair-4s",
+  "pair-4|5": "/pairs/pair-4s",
+  "pair-4|6": "/pairs/pair-4s",
+  "pair-4|7": "/pairs/pair-4s",
+  "pair-4|8": "/pairs/pair-4s",
+  "pair-4|9": "/pairs/pair-4s",
+  "pair-4|10": "/pairs/pair-4s",
+  "pair-4|A": "/pairs/pair-4s",
+  "pair-5|2": "/pairs/pair-5s",
+  "pair-5|3": "/pairs/pair-5s",
+  "pair-5|4": "/pairs/pair-5s",
+  "pair-5|5": "/pairs/pair-5s",
+  "pair-5|6": "/pairs/pair-5s",
+  "pair-5|7": "/pairs/pair-5s",
+  "pair-5|8": "/pairs/pair-5s",
+  "pair-5|9": "/pairs/pair-5s",
+  "pair-5|10": "/pairs/pair-5s",
+  "pair-5|A": "/pairs/pair-5s",
+  "pair-6|2": "/pairs/pair-6s",
+  "pair-6|3": "/pairs/pair-6s",
+  "pair-6|4": "/pairs/pair-6s",
+  "pair-6|5": "/pairs/pair-6s",
+  "pair-6|6": "/pairs/pair-6s",
+  "pair-6|7": "/pairs/pair-6s",
+  "pair-6|8": "/pairs/pair-6s",
+  "pair-6|9": "/pairs/pair-6s",
+  "pair-6|10": "/pairs/pair-6s",
+  "pair-6|A": "/pairs/pair-6s",
+  "pair-7|2": "/pairs/pair-7s",
+  "pair-7|3": "/pairs/pair-7s",
+  "pair-7|4": "/pairs/pair-7s",
+  "pair-7|5": "/pairs/pair-7s",
+  "pair-7|6": "/pairs/pair-7s",
+  "pair-7|7": "/pairs/pair-7s",
+  "pair-7|8": "/pairs/pair-7s",
+  "pair-7|9": "/pairs/pair-7s",
+  "pair-7|10": "/pairs/pair-7s",
+  "pair-7|A": "/pairs/pair-7s",
+  "pair-8|2": "/pairs/pair-8s",
+  "pair-8|3": "/pairs/pair-8s",
+  "pair-8|4": "/pairs/pair-8s",
+  "pair-8|5": "/pairs/pair-8s",
+  "pair-8|6": "/pairs/pair-8s",
+  "pair-8|7": "/pairs/pair-8s",
+  "pair-8|8": "/pairs/pair-8s",
+  "pair-8|9": "/pairs/pair-8s",
+  "pair-8|10": "/pairs/pair-8s",
+  "pair-8|A": "/pairs/pair-8s",
+  "pair-9|2": "/pairs/pair-9s",
+  "pair-9|3": "/pairs/pair-9s",
+  "pair-9|4": "/pairs/pair-9s",
+  "pair-9|5": "/pairs/pair-9s",
+  "pair-9|6": "/pairs/pair-9s",
+  "pair-9|7": "/pairs/pair-9s",
+  "pair-9|8": "/pairs/pair-9s",
+  "pair-9|9": "/pairs/pair-9s",
+  "pair-9|10": "/pairs/pair-9s",
+  "pair-9|A": "/pairs/pair-9s",
+  "pair-10|2": "/pairs/pair-10s",
+  "pair-10|3": "/pairs/pair-10s",
+  "pair-10|4": "/pairs/pair-10s",
+  "pair-10|5": "/pairs/pair-10s",
+  "pair-10|6": "/pairs/pair-10s",
+  "pair-10|7": "/pairs/pair-10s",
+  "pair-10|8": "/pairs/pair-10s",
+  "pair-10|9": "/pairs/pair-10s",
+  "pair-10|10": "/pairs/pair-10s",
+  "pair-10|A": "/pairs/pair-10s",
+  "pair-A|2": "/pairs/pair-aces",
+  "pair-A|3": "/pairs/pair-aces",
+  "pair-A|4": "/pairs/pair-aces",
+  "pair-A|5": "/pairs/pair-aces",
+  "pair-A|6": "/pairs/pair-aces",
+  "pair-A|7": "/pairs/pair-aces",
+  "pair-A|8": "/pairs/pair-aces",
+  "pair-A|9": "/pairs/pair-aces",
+  "pair-A|10": "/pairs/pair-aces",
+  "pair-A|A": "/pairs/pair-aces"
+ }
+};
+
+const Notes = (() => {
+  const UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
+  const ORDER = { hard: span(4, 21), soft: span(12, 21), pairs: ['A', ...span(2, 10)] };
+  // "4-8", "2,7-A" -> Set of row or upcard keys
+  function expand(spec, order) {
+    const out = new Set();
+    for (const part of String(spec).split(',')) {
+      const [a, b] = part.split('-'), i = order.indexOf(a), j = b === undefined ? i : order.indexOf(b);
+      if (i < 0 || j < i) throw new Error(`notes: bad range ${spec}`);
+      for (let k = i; k <= j; k++) out.add(order[k]);
+    }
+    return out;
+  }
+  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  return {
+    list,
+    find: (table, row, up, action) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up)) || null
+  };
+})();
+
+// How the game classifies a hand for notes and links: pair, soft or hard, by the same rules as resolve().
+function handKey(cards) {
+  const i = Hand.info(cards);
+  if (i.pair) return { kind: 'pair', key: `pair-${i.pairKey}`, name: `Pair ${i.pairKey},${i.pairKey}` };
+  const kind = i.soft ? 'soft' : 'hard';
+  return { kind, key: `${kind}-${i.total}`, name: `${i.soft ? 'Soft' : 'Hard'} ${i.total}` };
+}
+
+// The bjtheorem.com page for this hand against this upcard. scope: 'exact' (a page for this hand and
+// upcard), 'hand' (one page for the hand with a row for every upcard) or 'index' (no verified page).
+function getReasoningLink(cards, up) {
+  const h = handKey(cards), u = Hand.key(up), page = LINKS.pages[`${h.key}|${u}`];
+  if (!page) return { url: LINKS.base + LINKS.fallback, scope: 'index', text: 'All hand analyses on bjtheorem.com' };
+  const exact = page.includes('-vs-');
+  return { url: LINKS.base + page, scope: exact ? 'exact' : 'hand',
+    text: exact ? `${h.name} vs ${u}: full analysis on bjtheorem.com` : `${h.name} vs every upcard on bjtheorem.com` };
+}
+function getReasoningUrl(cards, up) { return getReasoningLink(cards, up).url; }
+
+// The note for the play the trainer recommends for this hand. ctx is as for resolve(); left out, it is a
+// first decision on the current chart with enough balance. Returns { id, text, action } or null.
+function getStrategyNote(cards, up, ctx, opt) {
+  const c = { chart: S.live ? chartName() : 'S17', fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
+  const r = opt || resolve(cards, up, c), i = Hand.info(cards), u = Hand.key(up);
+  // A pair the chart would split, but that can't be split now (hand limit, rules), is explained as its total.
+  const splitBlocked = r.table === 'pairs' && Strategy.data.codes[r.firstCode].action === 'split' && r.action !== 'split';
+  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action);
+  // A pair with no pair note for its play is explained as its total too (A,A as soft 12).
+  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action) : Notes.find('hard', String(i.total), u, r.action);
+  return n ? { id: n.id, text: n.text, action: r.action } : null;
+}
+
+// Everything the feedback panel shows about one graded decision.
+function explain(cards, up, ctx, opt) {
+  const note = getStrategyNote(cards, up, ctx, opt);
+  return { note: note ? note.text : '', noteId: note ? note.id : null, link: getReasoningLink(cards, up) };
+}
+function explainInsurance(evenMoney) {
+  return { note: NOTES.insurance[evenMoney ? 'evenMoney' : 'insurance'], noteId: evenMoney ? 'even-money' : 'insurance', link: null };
+}
+
 /* ================= shoe ================= */
 const Shoe = (() => {
   const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -424,7 +855,7 @@ const Shoe = (() => {
 
 /* ================= state + store ================= */
 const CATS = ['hard', 'soft', 'pairs', 'surrender', 'insurance'];
-const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal' };
+const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false };
 const SPEED = { slow: 600, normal: 350, fast: 150 };
 const MAX_MULT = 50, LOG_MAX = 50, KEY = 'bj-trainer-v1';
 
@@ -522,7 +953,7 @@ async function answerInsurance(take) {
   S.busy = true;
   const opt = resolveInsurance(isBlackjack(h));
   if (take) { S.insBet = cost; S.balance -= cost; }
-  const wrong = grade(take ? 'insure' : 'decline', opt);
+  const wrong = grade(take ? 'insure' : 'decline', opt, explainInsurance(isBlackjack(h)));
   render();
   await gotItPause(wrong);
   await afterInsurance();
@@ -563,7 +994,7 @@ async function act(action) {
   if (!availability(h.cards, ctx).ok[action]) return;
   S.busy = true;
   const opt = resolve(h.cards, S.dealer.cards[0], ctx);
-  const wrong = grade(action, opt);
+  const wrong = grade(action, opt, explain(h.cards, S.dealer.cards[0], ctx, opt));   // before the move changes the hand
   S.hint = null;
   if (action === 'hit') { h.cards.push(Shoe.draw()); if (Hand.info(h.cards).total >= 21) h.done = true; }
   else if (action === 'stand') h.done = true;
@@ -623,7 +1054,7 @@ function settle() {
 }
 
 /* ================= coach ================= */
-function grade(action, opt) {
+function grade(action, opt, why) {
   const ok = action === opt.action, hinted = S.hinted;
   const cat = opt.table === 'insurance' ? 'insurance' : (action === 'surrender' || opt.action === 'surrender') ? 'surrender' : opt.table;
   if (!hinted) for (const st of [S.session, S.lifetime]) {
@@ -632,7 +1063,7 @@ function grade(action, opt) {
     else st.streak = 0;
   }
   const tail = `Optimal: ${LABEL[opt.action]} · ${opt.label}` + (hinted ? ' (hinted)' : '');
-  S.banner = ok ? { kind: 'ok', text: tail } : { kind: 'bad', text: `Not optimal: you ${PAST[action]}. ${tail}` };
+  S.banner = ok ? { kind: 'ok', text: tail, why: why || null } : { kind: 'bad', text: `Not optimal: you ${PAST[action]}. ${tail}`, why: why || null };
   if (!ok) {
     if (!hinted) { S.log.unshift({ label: opt.label, chart: chartName(), you: LABEL[action], opt: LABEL[opt.action], t: Date.now() }); S.log.length = Math.min(S.log.length, LOG_MAX); }
     if (S.settings.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) {} }
@@ -698,7 +1129,7 @@ function selfTest() {
   // Sweep: every reachable hand, upcard and context on both charts must resolve to an available action within the hop limit.
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
   const ctxs = [{}, { fromSplit: true, handCount: 2 }, { fromSplit: true, handCount: 4 }, { balance: 0 }, { fromSplit: true, handCount: 3, balance: 0 }];
-  let count = 0, bad = '';
+  let count = 0, bad = '', notes = 0, badNote = '';
   const hands = [];
   for (let a = 0; a < 10; a++) for (let b = a; b < 10; b++) { hands.push([ranks[a], ranks[b]]); for (let c = b; c < 10; c++) hands.push([ranks[a], ranks[b], ranks[c]]); }
   for (const chart of ['S17', 'H17']) for (const h of hands) {
@@ -710,10 +1141,15 @@ function selfTest() {
         const r = resolve(cards, { r: u, s: 0 }, ctx);
         if (!availability(cards, ctx).ok[r.action] || r.hops > MAX_HOPS) throw new Error('unavailable action ' + r.action);
         count++;
+        const n = getStrategyNote(cards, { r: u, s: 0 }, ctx, r), l = getReasoningLink(cards, { r: u, s: 0 });
+        if (!n || n.action !== r.action) { if (!badNote) badNote = `${chart} ${h.join(',')} vs ${u}: no note for ${r.action}`; }
+        else if (!l.url.startsWith(LINKS.base + '/')) { if (!badNote) badNote = `${chart} ${h.join(',')} vs ${u}: bad link ${l.url}`; }
+        else notes++;
       } catch (e) { if (!bad) bad = `${chart} ${h.join(',')} vs ${u}: ${e.message}`; }
     }
   }
   rows.push({ n: 19, hand: 'All hands', up: 'All', note: `Sweep, ${count} lookups`, want: ['valid', 'valid'], got: bad ? [bad, ''] : ['valid', 'valid'], ok: !bad });
+  rows.push({ n: 20, hand: 'All hands', up: 'All', note: `Notes and links, ${notes} checked`, want: ['explained', 'explained'], got: badNote ? [badNote, ''] : ['explained', 'explained'], ok: !badNote && notes === count });
   return { rows, pass: rows.every(r => r.ok) };
 }
 
@@ -802,8 +1238,19 @@ function uiRender() {
   $('shoebar').firstElementChild.style.width = (Shoe.used * 100).toFixed(1) + '%';
   $('shoebar').lastElementChild.style.left = Shoe.CUT * 100 + '%';
   const b = $('banner'), deciding = (S.phase === 'player' || S.phase === 'insurance') && !S.busy;
-  b.className = S.banner ? S.banner.kind : '';
-  b.textContent = S.banner ? S.banner.text : S.phase === 'bet' ? 'Place your bet' : deciding ? 'Your move' : '';
+  const why = S.banner && S.banner.why, open = !!why && S.settings.whyOpen;
+  b.className = (S.banner ? S.banner.kind : '') + (why ? ' why' : '');
+  $('verdict').textContent = S.banner ? S.banner.text : S.phase === 'bet' ? 'Place your bet' : deciding ? 'Your move' : '';
+  $('bWhy').hidden = !why;
+  $('bWhy').setAttribute('aria-expanded', String(open));
+  $('why').hidden = !open;
+  $('app').classList.toggle('whyopen', open);
+  if (why) {
+    $('whynote').textContent = why.note;
+    const a = $('whylink');
+    a.hidden = !why.link;
+    if (why.link) { a.href = why.link.url; a.textContent = why.link.text; }
+  }
   $('hintrow').className = S.settings.showOptimal ? '' : 'off';
   $('bHint').disabled = !deciding;
   $('hinttxt').textContent = S.hint ? S.hint.reason : '';
@@ -899,6 +1346,7 @@ function wire() {
     else if (ACTIONS.includes(a)) act(a);
   });
   $('bHint').addEventListener('click', showHint);
+  $('bWhy').addEventListener('click', () => { S.settings.whyOpen = !S.settings.whyOpen; Store.save(); uiRender(); });
   $('bSet').addEventListener('click', () => { sheetKind = 'settings'; customOpen = false; openSheet(settingsHTML()); });
   $('bStats').addEventListener('click', () => { sheetKind = 'stats'; openSheet(statsHTML()); });
   $('sheet').addEventListener('click', async e => {
@@ -942,7 +1390,8 @@ function boot() {
   }
 }
 
-globalThis.BJ = { Strategy, Hand, Shoe, S, Store, resolve, resolveInsurance, availability, selfTest, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
+globalThis.BJ = { Strategy, Hand, Shoe, S, Store, resolve, resolveInsurance, availability, selfTest,
+  Notes, LINKS, handKey, getReasoningLink, getReasoningUrl, getStrategyNote, explain, explainInsurance, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
   headless() { sleep = () => Promise.resolve(); } };
 if (typeof document !== 'undefined') boot();
 </script>

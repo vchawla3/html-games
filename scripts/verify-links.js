@@ -4,6 +4,7 @@
 //   node scripts/verify-links.js index                 # list every hand link on https://bjtheorem.com/hands
 //   node scripts/verify-links.js check [--pattern P]   # request every URL and check the page is that hand
 //   node scripts/verify-links.js check --game          # use getReasoningUrl from blackjack/index.html itself
+//   node scripts/verify-links.js links                 # write blackjack/src/links.json from link-results/site.json
 //   options: --only hard|soft|pair, --ups 10,A, --delay ms, --out tag (results file suffix)
 //   Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY=1 is set (Node >= 22.21).
 //
@@ -31,6 +32,7 @@ function allHands() {
   for (const t of span(4, 21)) out.push({ kind: 'hard', total: t, cards: hardCards(t) });
   for (const t of span(13, 21)) out.push({ kind: 'soft', total: t, cards: ['A', String(t - 11)] });
   for (const p of PAIRS) out.push({ kind: 'pair', rank: p, total: p === 'A' ? 12 : 2 * +p, cards: [p, p] });
+  for (const h of out) h.key = h.kind === 'pair' ? `pair-${h.rank}` : `${h.kind}-${h.total}`;   // same keys as links.json
   return out;
 }
 // Two or three non-pair, ace-free cards that make a hard total (hard 4 is only reachable as 2,2 played as a total).
@@ -117,11 +119,15 @@ async function index() {
 
 async function check() {
   let urlFor, source;
+  let BJ = null, verified = null;
   if (args.includes('--game')) {
     const { loadGame } = require(path.join(ROOT, 'tests/helpers/load-game'));
-    const BJ = loadGame('blackjack', 'BJ');
+    BJ = loadGame('blackjack', 'BJ');
     urlFor = (h, up) => BJ.getReasoningUrl(h.cards.map(r => ({ r, s: 0 })), { r: up, s: 0 });
     source = 'getReasoningUrl in blackjack/index.html';
+    // The game must fall back exactly where the site check found no page for the cell, and nowhere else.
+    verified = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, 'link-results/site.json'), 'utf8'))
+      .filter(r => r.result === 'PASS').map(r => `${r.key}|${r.up}`));
   } else {
     const p = opt('pattern', 'index');
     if (!PATTERNS[p]) throw new Error('unknown pattern ' + p);
@@ -132,8 +138,13 @@ async function check() {
   const hands = allHands().filter(h => !only || h.kind === only);
   const ups = opt('ups', null) ? opt('ups').split(',') : UPS;   // e.g. --ups 10,A
   console.log(`Checking ${hands.length * ups.length} combinations from ${source}`);
-  for (const h of hands) for (const up of ups) {
-    const url = urlFor(h, up);
+  for (const h0 of hands) for (const up of ups) {
+    let h = h0, classified = '';
+    if (BJ) {   // judge the page against the hand the game itself sees (hard 4 can only be dealt as 2,2, a pair)
+      const k = BJ.handKey(h0.cards.map(r => ({ r, s: 0 })));
+      if (k.key !== h0.key) { h = allHands().find(x => x.key === k.key); classified = `game plays ${h0.cards.join(',')} as ${handLabel(h)}`; }
+    }
+    const url = urlFor(h0, up);
     const fallback = url === `${BASE}/hands`;
     let r = cache.get(url);
     if (!r) { r = await get(url); cache.set(url, r); await sleep(DELAY); }
@@ -144,8 +155,9 @@ async function check() {
     if (fallback) match = /hand decisions/i.test(title + ' ' + h1) ? 'index' : null;
     else if (handPage) match = (names(title, h, null) || names(h1, h, null)) && hasUpcardRow(r.body, up) ? 'hand (all upcards)' : null;
     else if (names(title, h, up) || names(h1, h, up)) match = 'hand+upcard';
-    const pass = r.status === 200 && !redirected && !!match;
-    rows.push({ hand: handLabel(h), kind: h.kind, up, url, status: r.status, finalUrl: r.finalUrl, bytes: r.body.length, title, h1,
+    let pass = r.status === 200 && !redirected && !!match, why = classified;
+    if (verified && fallback === verified.has(`${h.key}|${up}`)) { pass = false; why = fallback ? 'falls back although a verified page exists' : 'links a page the site check did not verify'; }
+    rows.push({ hand: handLabel(h0), key: h0.key, kind: h0.kind, up, url, why, status: r.status, finalUrl: r.finalUrl, bytes: r.body.length, title, h1,
       contentMatch: match || 'no', result: pass ? (fallback ? 'FALLBACK' : 'PASS') : 'FAIL', error: r.error });
     process.stdout.write(pass ? (fallback ? 'f' : '.') : 'x');
   }
@@ -153,7 +165,7 @@ async function check() {
   const tag = opt('out', args.includes('--game') ? 'game' : 'pattern');
   fs.writeFileSync(path.join(__dirname, `link-results/${tag}.json`), JSON.stringify(rows, null, 1) + '\n');
   const md = ['| Hand | Upcard | URL | Status | Content match | Result |', '| --- | --- | --- | --- | --- | --- |',
-    ...rows.map(r => `| ${r.hand} | ${r.up} | ${r.url} | ${r.status}${r.finalUrl !== r.url ? ' → ' + r.finalUrl : ''} | ${r.contentMatch} | ${r.result} |`)];
+    ...rows.map(r => `| ${r.hand} | ${r.up} | ${r.url} | ${r.status}${r.finalUrl !== r.url ? ' → ' + r.finalUrl : ''} | ${r.contentMatch} | ${r.result}${r.why ? ' (' + r.why + ')' : ''} |`)];
   fs.writeFileSync(path.join(__dirname, `link-results/${tag}.md`), md.join('\n') + '\n');
   const count = k => rows.filter(r => r.result === k).length;
   console.log(`PASS ${count('PASS')}  FALLBACK ${count('FALLBACK')}  FAIL ${count('FAIL')}  of ${rows.length}`);
@@ -162,13 +174,28 @@ async function check() {
     if (k.length) console.log(`  ${kind}: ${k.filter(r => r.result === 'PASS').length} pass, ${k.filter(r => r.result === 'FALLBACK').length} fallback, ${k.filter(r => r.result === 'FAIL').length} fail of ${k.length}`);
   }
   const fails = rows.filter(r => r.result === 'FAIL');
-  for (const f of fails.slice(0, 40)) console.log(`  FAIL ${f.hand} vs ${f.up}: ${f.status} ${f.finalUrl} title="${f.title.slice(0, 60)}" h1="${f.h1.slice(0, 60)}"${f.error ? ' ' + f.error : ''}`);
+  for (const n of [...new Set(rows.filter(r => r.why && r.result !== 'FAIL').map(r => r.why))]) console.log('  note: ' + n);
+  for (const f of fails.slice(0, 40)) console.log(`  FAIL ${f.hand} vs ${f.up}: ${f.why ? f.why + '; ' : ''}${f.status} ${f.finalUrl} title="${f.title.slice(0, 60)}" h1="${f.h1.slice(0, 60)}"${f.error ? ' ' + f.error : ''}`);
   if (fails.length > 40) console.log(`  ... ${fails.length - 40} more in scripts/link-results/${tag}.md`);
   process.exitCode = fails.length ? 1 : 0;
+}
+
+// Write the game's link map from the site check: only cells whose page passed. Everything else falls back to /hands.
+function links() {
+  const rows = JSON.parse(fs.readFileSync(path.join(__dirname, 'link-results/site.json'), 'utf8'));
+  const bad = rows.filter(r => r.result === 'FAIL');
+  if (bad.length) throw new Error(`site.json has ${bad.length} failures: fix the pattern before writing links`);
+  const pages = {};
+  for (const r of rows) if (r.result === 'PASS') pages[`${r.key}|${r.up}`] = r.url.slice(BASE.length);
+  const out = { about: 'Generated by node scripts/verify-links.js links from scripts/link-results/site.json: one verified bjtheorem.com page per hand|upcard cell. Cells not listed link to the fallback. Do not edit by hand.',
+    checked: fs.statSync(path.join(__dirname, 'link-results/site.json')).mtime.toISOString().slice(0, 10),
+    base: BASE, fallback: '/hands', pages };
+  fs.writeFileSync(path.join(ROOT, 'blackjack/src/links.json'), JSON.stringify(out, null, 1) + '\n');
+  console.log(`wrote blackjack/src/links.json: ${Object.keys(pages).length} verified cells, ${rows.length - Object.keys(pages).length} fall back to ${BASE}/hands`);
 }
 
 module.exports = { allHands, names, PATTERNS };
 if (require.main === module) {
   const cmd = args[0];
-  (cmd === 'index' ? index() : cmd === 'check' ? check() : Promise.reject(new Error('usage: verify-links.js index|check'))).catch(e => { console.error(e); process.exit(2); });
+  (cmd === 'index' ? index() : cmd === 'check' ? check() : cmd === 'links' ? Promise.resolve().then(links) : Promise.reject(new Error('usage: verify-links.js index|check|links'))).catch(e => { console.error(e); process.exit(2); });
 }

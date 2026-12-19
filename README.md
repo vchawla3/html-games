@@ -17,7 +17,7 @@ Append `?test` to any game's URL to run its self-test in your browser, or `?seed
 
 ## How each game coaches
 
-- **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined.
+- **Blackjack**: every decision is checked against the embedded basic-strategy chart for the chosen rules, including its fallbacks (double if allowed, otherwise hit, and so on). Insurance is always declined. After every decision, **Why?** gives a short reason the optimal play is right and a link to that hand's full analysis on [bjtheorem.com](https://bjtheorem.com/hands), which opens in a new tab: one page per hand and upcard for hard 9 to 16, one page per hand for soft hands and pairs, and the site's hand index where it has no page.
 - **Three Card Poker**: the coach computes the exact expected value of Play and Fold over all 18,424 dealer hands for your cards. The tests prove this always agrees with the Q-6-4 rule and gives the published 3.37% house edge.
 - **Baccarat**: the player never makes a playing decision, so the coach grades two things. Each bet is graded by its exact house edge, computed in the page by enumerating every way the shoe can deal a hand: Banker is best with a 5% commission, Player is best at a no-commission table. With "Call the third-card draws" on, you also say whether Player and Banker draw, graded against the drawing chart. The tests prove the drawing rules against the printed chart and the edges against the published figures (Banker 1.06%, Player 1.24%, Tie 14.36% with 8 decks).
 - **Craps**: each bet you place is graded by its house edge. Pass, Don't Pass, Come, Don't Come and odds are optimal; everything else costs more. The hint tells you what to bet next, such as how much odds you can still take. The tests compute every bet's edge exactly through the game's own payout code.
@@ -30,6 +30,11 @@ Append `?test` to any game's URL to run its self-test in your browser, or `?seed
 index.html                  landing page that links to every game
 .nojekyll                   serve files as-is
 CONTRIBUTING.md             the mandate, testing rules and how to add a game
+design/mockups.html         design mockups of the blackjack feedback panel (not deployed)
+scripts/
+  verify-links.js           checks every blackjack hand's bjtheorem.com link (needs the network)
+  check-notes.js            checks every blackjack explanation against the recommended play
+  link-results/             results of the last link check; site.json builds blackjack/src/links.json
 package.json                test scripts; Playwright for the browser tests
 .github/workflows/pages.yml runs every test on each PR, deploys main to Pages
 tests/
@@ -38,8 +43,8 @@ tests/
   helpers/load-game.js      loads a game's inline script into Node for unit tests
 blackjack/
   index.html                built game (generated, do not edit by hand)
-  build.py                  embeds src/strategy.json into src/trainer.html
-  src/                      game source and basic-strategy charts
+  build.py                  embeds src/strategy.json, notes.json and links.json into src/trainer.html
+  src/                      game source, basic-strategy charts, explanations and verified links
   tests/                    payout tests, plus sim.js: self-test and 80,000 simulated rounds
 three-card-poker/
   index.html                the game
@@ -58,7 +63,7 @@ holdem/
   tests/                    evaluator, equity, side pots, betting rules, coach, simulated sessions
 ```
 
-Only the `*.html` files are deployed; `src/`, `tests/` and everything else stay in the repo.
+Only the `*.html` files are deployed, and not those in `design/`; `src/`, `tests/`, `scripts/` and everything else stay in the repo.
 
 ## Running the tests
 
@@ -68,7 +73,7 @@ npx playwright install chromium   # once, for the browser tests
 npm test
 ```
 
-`npm run test:policy`, `npm run test:games` and `npm run test:browser` run one part each. Blackjack is built from `blackjack/src/`: after editing it, run `python3 blackjack/build.py`; CI fails if `blackjack/index.html` is out of date.
+`npm run test:policy`, `npm run test:games` and `npm run test:browser` run one part each. `npm run links:check` requests every blackjack link the built game produces and checks the page is that hand (it needs network access to bjtheorem.com, so CI doesn't run it). Blackjack is built from `blackjack/src/`: after editing it, run `python3 blackjack/build.py`; CI fails if `blackjack/index.html` is out of date.
 
 ## Adding a game
 

@@ -1,5 +1,9 @@
 {
-  "about": "Draft explanation notes for the blackjack trainer. A note applies to the hand type (table), the rows and dealer upcards listed, and the action the trainer actually recommends there. The first matching note wins. 'pairs' rows use the pair key (A, 2-10). Checked against both strategy charts by scripts/check-notes.js.",
+  "about": "Explanations shown after every decision. A note applies to its hand type (table), the rows and dealer upcards listed, and the action the trainer recommends there; the first match wins. Pair rows use the pair key (A, 2-10). A pair whose action has no pair note uses the note for its total (A,A as soft 12). Every chart cell and fallback is covered: see scripts/check-notes.js.",
+  "insurance": {
+    "insurance": "Insurance is a side bet that the dealer has blackjack. It pays 2 to 1, but the hole card is a ten less than a third of the time, so over many hands it loses money.",
+    "evenMoney": "Even money is insurance on your blackjack: it swaps a 3 to 2 win for a sure 1 to 1. The dealer has blackjack too seldom for that to pay: declining wins 3 to 2 about seven times in ten and pushes otherwise, which is worth more on average."
+  },
   "notes": [
     { "id": "hard-low", "table": "hard", "rows": "4-8", "ups": "2-A", "action": "hit",
       "text": "No single card can bust a total of 8 or less, and a total this low almost never wins if you stand, so hitting can only help." },
