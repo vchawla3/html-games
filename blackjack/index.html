@@ -406,7 +406,7 @@ function resolveInsurance(evenMoney) {
 // NOTES: why each recommended play is right (src/notes.json). LINKS: bjtheorem.com pages that passed
 // scripts/verify-links.js, one per hand|upcard cell (src/links.json); any other cell links to LINKS.fallback.
 const NOTES = {
-  "about": "Explanations shown after every decision. A note applies to its hand type (table), the rows and dealer upcards listed, and the action the trainer recommends there; the first match wins. Pair rows use the pair key (A, 2-10). A pair whose action has no pair note uses the note for its total (A,A as soft 12). Every chart cell and fallback is covered: see scripts/check-notes.js.",
+  "about": "Explanations shown after every decision. A note applies to its hand type (table), the rows and dealer upcards listed, and the action the trainer recommends there; the first match wins. Optional conditions: \"chart\" (S17 or H17) for a note that describes one dealer rule, and \"canDouble\" for a note that depends on whether doubling is allowed right now. Pair rows use the pair key (A, 2-10). A pair whose action has no pair note uses the note for its total (A,A as soft 12). Every chart cell and fallback is covered: see scripts/check-notes.js.",
   "insurance": {
     "insurance": "Insurance is a side bet that the dealer has blackjack. It pays 2 to 1, but the hole card is a ten less than a third of the time, so over many hands it loses money.",
     "evenMoney": "Even money is insurance on your blackjack: it swaps a 3 to 2 win for a sure 1 to 1. The dealer has blackjack too seldom for that to pay: declining wins 3 to 2 about seven times in ten and pushes otherwise, which is worth more on average."
@@ -425,10 +425,10 @@ const NOTES = {
       "text": "A dealer 10 or ace is as strong as your 10, so doubling risks too much; hit and keep the option to draw again." },
     { "id": "hard-11-double", "table": "hard", "rows": "11", "ups": "2-A", "action": "double",
       "text": "11 is the best doubling hand: a ten makes 21 and almost any card leaves you a strong total, so you're favored against every upcard you double against." },
-    { "id": "hard-11-hit-vs-a", "table": "hard", "rows": "11", "ups": "A", "action": "hit",
+    { "id": "hard-11-hit-vs-a", "table": "hard", "rows": "11", "ups": "A", "action": "hit", "chart": "S17",
       "text": "When the dealer stands on soft 17, an ace up is just strong enough that doubling 11 loses slightly more than hitting does." },
 
-    { "id": "hard-9-11-hit", "table": "hard", "rows": "9-11", "ups": "2-A", "action": "hit",
+    { "id": "hard-9-11-hit", "table": "hard", "rows": "9-11", "ups": "2-A", "action": "hit", "canDouble": false,
       "text": "Doubling would be best here, but it isn't available now (only on your first two cards, and only with enough balance). No card can bust 11 or less, so hit." },
     { "id": "hard-12-vs-2-3", "table": "hard", "rows": "12", "ups": "2,3", "action": "hit",
       "text": "Dealer 2 or 3 busts less often than 4 to 6, and only a ten-value card busts your 12, so hitting wins more than standing here." },
@@ -438,7 +438,7 @@ const NOTES = {
       "text": "15 or 16 against a strong upcard loses well over half the time, so giving up half your bet now costs less than playing it out." },
     { "id": "hard-stiff-hit", "table": "hard", "rows": "12-16", "ups": "7-A", "action": "hit",
       "text": "A dealer 7 or higher busts only about a quarter of the time or less, so standing on a stiff total loses three times in four or more; hitting gives you a better chance despite the bust risk." },
-    { "id": "hard-17-surrender-vs-a", "table": "hard", "rows": "17", "ups": "A", "action": "surrender",
+    { "id": "hard-17-surrender-vs-a", "table": "hard", "rows": "17", "ups": "A", "action": "surrender", "chart": "H17",
       "text": "When the dealer hits soft 17, an ace up beats 17 so often that surrendering half the bet loses less than standing." },
     { "id": "hard-high-stand", "table": "hard", "rows": "17-21", "ups": "2-A", "action": "stand",
       "text": "From 17 up, another card busts you more often than it improves you, so stand and make the dealer beat your total." },
@@ -449,20 +449,22 @@ const NOTES = {
       "text": "Standing on 17 or less wins only when the dealer busts, and one card can't bust a soft hand because the ace can count as 1, so take a free shot at improving." },
     { "id": "soft-18-double", "table": "soft", "rows": "18", "ups": "2-6", "action": "double",
       "text": "Soft 18 is good, but against a weak upcard the dealer busts often enough that doubling earns more; the ace keeps you safe from busting on the one card." },
-    { "id": "soft-18-stand-weak", "table": "soft", "rows": "18", "ups": "2-6", "action": "stand",
-      "text": "Against a weak upcard 18 is a strong total and the dealer is likely to bust or finish lower, so stand (double instead when the rules and your cards allow it)." },
+    { "id": "soft-18-stand-vs-2", "table": "soft", "rows": "18", "ups": "2", "action": "stand", "chart": "S17",
+      "text": "Against a 2, soft 18 is already a favorite, and a dealer who stands on soft 17 busts less often from a 2 than from 3 to 6, so standing earns more than doubling." },
+    { "id": "soft-18-stand-weak", "table": "soft", "rows": "18", "ups": "2-6", "action": "stand", "canDouble": false,
+      "text": "Doubling would be best against this weak upcard, but it isn't available now (only on your first two cards, and only with enough balance). 18 is strong enough to stand on." },
     { "id": "soft-18-stand", "table": "soft", "rows": "18", "ups": "7,8", "action": "stand",
       "text": "A dealer 7 or 8 most often ends on 17 or 18, which your 18 already beats or ties, so stand and keep your total." },
     { "id": "soft-18-hit", "table": "soft", "rows": "18", "ups": "9,10,A", "action": "hit",
       "text": "A dealer 9, 10 or ace ends on 19 or better about half the time and busts less than a quarter of the time, so 18 is an underdog; you can't bust on one card and you improve often enough to make hitting worth it." },
-    { "id": "soft-19-double-vs-6", "table": "soft", "rows": "19", "ups": "6", "action": "double",
+    { "id": "soft-19-double-vs-6", "table": "soft", "rows": "19", "ups": "6", "action": "double", "chart": "H17",
       "text": "When the dealer hits soft 17, a 6 up busts so often that doubling soft 19 earns slightly more than standing on it." },
     { "id": "soft-high-stand", "table": "soft", "rows": "19-21", "ups": "2-A", "action": "stand",
       "text": "Soft 19 or better is already a winning total, and hitting is more likely to make it worse than better." },
 
     { "id": "pair-a-split", "table": "pairs", "rows": "A", "ups": "2-A", "action": "split",
       "text": "Two aces together make a weak soft 12, but each ace on its own starts at 11, where any ten makes 21. Two strong starts beat one poor hand." },
-    { "id": "pair-8-surrender-vs-a", "table": "pairs", "rows": "8", "ups": "A", "action": "surrender",
+    { "id": "pair-8-surrender-vs-a", "table": "pairs", "rows": "8", "ups": "A", "action": "surrender", "chart": "H17",
       "text": "When the dealer hits soft 17, 8,8 against an ace loses so much either way that surrendering half the bet is the cheapest option." },
     { "id": "pair-8-split", "table": "pairs", "rows": "8", "ups": "2-A", "action": "split",
       "text": "16 is the worst total in blackjack. Two hands that each start with an 8 lose far less than one 16, even against strong upcards." },
@@ -2135,10 +2137,13 @@ const Notes = (() => {
     }
     return out;
   }
-  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, chart: n.chart || null,
+    canDouble: typeof n.canDouble === 'boolean' ? n.canDouble : null, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  // when: { chart, canDouble } for this decision. A note with a chart or canDouble condition applies only when it holds.
+  const fits = (n, when) => (!n.chart || n.chart === when.chart) && (n.canDouble === null || n.canDouble === when.canDouble);
   return {
     list,
-    find: (table, row, up, action) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up)) || null
+    find: (table, row, up, action, when) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up) && fits(n, when)) || null
   };
 })();
 
@@ -2166,12 +2171,13 @@ function getReasoningUrl(cards, up) { return getReasoningLink(cards, up).url; }
 function getStrategyNote(cards, up, ctx, opt) {
   const c = { chart: S.live ? chartName() : 'S17', surrender: S.live ? S.live.surrender : true, fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
   const r = opt || resolve(cards, up, c), i = Hand.info(cards), u = Hand.key(up);
+  const when = { chart: c.chart, canDouble: availability(cards, c).ok.double };
   // A pair the chart would split, but that can't be split now (hand limit, rules), is explained as its total.
   const splitBlocked = r.table === 'pairs' && Strategy.data.codes[r.firstCode].action === 'split' && r.action !== 'split';
-  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action);
+  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action, when);
   // A pair with no pair note for its play is explained as its total too (A,A as soft 12).
-  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action) : Notes.find('hard', String(i.total), u, r.action);
-  return n ? { id: n.id, text: n.text, action: r.action } : null;
+  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action, when) : Notes.find('hard', String(i.total), u, r.action, when);
+  return n ? { id: n.id, text: n.text, action: r.action, chart: n.chart, canDouble: n.canDouble, when } : null;
 }
 
 // What a bjtheorem.com code means for this hand right now, given what is allowed (null if it can't say).

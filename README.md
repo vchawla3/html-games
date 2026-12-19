@@ -36,7 +36,7 @@ scripts/
   check-notes.js            checks every blackjack explanation against the recommended play
   compare-strategy.js       compares the trainer's chart and each linked page's answer with bjtheorem.com
   dealer-odds.js            dealer outcome odds by upcard, behind the figures in the explanations
-  link-results/             results of the last link check; site.json builds blackjack/src/links.json
+  link-results/             kept inputs: site.json (builds blackjack/src/links.json), page-answers.json, strategy-compare.json; other check output is git-ignored
 package.json                test scripts; Playwright for the browser tests
 .github/workflows/pages.yml runs every test on each PR, deploys main to Pages
 tests/

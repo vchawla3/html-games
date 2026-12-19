@@ -233,3 +233,19 @@ test('the dealer hits soft 17 by default, and the panel says when the linked pag
   assert.match(S.banner.why.caveat, /At this table: Double/);
   finished();
 });
+
+test('review fixes: notes fit the dealer rule and whether doubling is allowed', () => {
+  const c = t => t.split(',').map(r => ({ r, s: 0 })), u = r => ({ r, s: 0 });
+  const base = { fromSplit: false, splitAces: false, handCount: 1, balance: 1e9, bet: 1000, surrender: false };
+  const note = (h, up, chart) => BJ.getStrategyNote(c(h), u(up), { ...base, chart });
+  // H17, three-card 11 vs A: a hit only because doubling isn't allowed, not the S17 reason.
+  assert.equal(note('5,4,2', 'A', 'H17').id, 'hard-9-11-hit');
+  assert.equal(note('6,5', 'A', 'S17').id, 'hard-11-hit-vs-a');
+  for (const n of BJ.Notes.list) if (/stands on soft 17/i.test(n.text)) assert.equal(n.chart, 'S17', n.id);
+  // S17 soft 18 vs 2 with doubling allowed: stand, and the note doesn't promise a double.
+  const s18 = note('A,7', '2', 'S17');
+  assert.equal(s18.action, 'stand');
+  assert.equal(s18.id, 'soft-18-stand-vs-2');
+  assert.doesNotMatch(s18.text, /double instead/i);
+  assert.equal(note('A,4,3', '4', 'S17').id, 'soft-18-stand-weak', 'three cards: doubling not available');
+});

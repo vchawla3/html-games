@@ -295,10 +295,13 @@ const Notes = (() => {
     }
     return out;
   }
-  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  const list = NOTES.notes.map(n => ({ id: n.id, table: n.table, action: n.action, text: n.text, chart: n.chart || null,
+    canDouble: typeof n.canDouble === 'boolean' ? n.canDouble : null, rows: expand(n.rows, ORDER[n.table]), ups: expand(n.ups, UPS) }));
+  // when: { chart, canDouble } for this decision. A note with a chart or canDouble condition applies only when it holds.
+  const fits = (n, when) => (!n.chart || n.chart === when.chart) && (n.canDouble === null || n.canDouble === when.canDouble);
   return {
     list,
-    find: (table, row, up, action) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up)) || null
+    find: (table, row, up, action, when) => list.find(n => n.table === table && n.action === action && n.rows.has(row) && n.ups.has(up) && fits(n, when)) || null
   };
 })();
 
@@ -326,12 +329,13 @@ function getReasoningUrl(cards, up) { return getReasoningLink(cards, up).url; }
 function getStrategyNote(cards, up, ctx, opt) {
   const c = { chart: S.live ? chartName() : 'S17', surrender: S.live ? S.live.surrender : true, fromSplit: false, splitAces: false, handCount: 1, balance: Infinity, bet: 0, ...ctx };
   const r = opt || resolve(cards, up, c), i = Hand.info(cards), u = Hand.key(up);
+  const when = { chart: c.chart, canDouble: availability(cards, c).ok.double };
   // A pair the chart would split, but that can't be split now (hand limit, rules), is explained as its total.
   const splitBlocked = r.table === 'pairs' && Strategy.data.codes[r.firstCode].action === 'split' && r.action !== 'split';
-  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action);
+  let n = splitBlocked ? null : Notes.find(r.table, r.table === 'pairs' ? i.pairKey : String(i.total), u, r.action, when);
   // A pair with no pair note for its play is explained as its total too (A,A as soft 12).
-  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action) : Notes.find('hard', String(i.total), u, r.action);
-  return n ? { id: n.id, text: n.text, action: r.action } : null;
+  if (!n && r.table === 'pairs') n = i.pairKey === 'A' ? Notes.find('soft', '12', u, r.action, when) : Notes.find('hard', String(i.total), u, r.action, when);
+  return n ? { id: n.id, text: n.text, action: r.action, chart: n.chart, canDouble: n.canDouble, when } : null;
 }
 
 // What a bjtheorem.com code means for this hand right now, given what is allowed (null if it can't say).
