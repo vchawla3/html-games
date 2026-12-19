@@ -68,6 +68,7 @@ button{font:inherit;color:inherit;border:0;margin:0;touch-action:manipulation;cu
 #banner.why #verdict{text-align:left}
 #why{padding:0 12px 4px;font-size:13px;line-height:1.3}
 #why p{margin:0}
+#whycaveat{margin-top:4px!important;font-size:.92em;opacity:.88;font-style:italic}
 #why a{color:inherit;font-weight:700;display:inline-flex;align-items:center;min-height:44px}
 #why a::after{content:"\2197";margin-left:4px}
 #app.whyopen #dealer{flex:.8 1 0}
@@ -126,7 +127,8 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
 #fatal pre{white-space:pre-wrap;font-size:13px;color:#ffab9e}
 @media (max-height:640px){.hand.lg,.dealer{--cw:50px;--ch:71px;--fs:17px}#bar{height:104px;grid-template-rows:48px 48px}}
 @media (max-height:760px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:42px;--ch:60px;--fs:15px}#app.whyopen .zone{gap:3px}#app.whyopen #why{font-size:12.5px}}
-@media (max-height:600px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:34px;--ch:48px;--fs:12px}#app.whyopen .hand.sm{--cw:30px;--ch:43px;--fs:11px}#app.whyopen .zone{gap:1px}#app.whyopen .zlabel{display:none}#app.whyopen #why{font-size:12px;line-height:1.25}}
+@media (max-height:700px){#app.whyopen{gap:6px}#app.whyopen .zlabel{display:none}}
+@media (max-height:600px){#app.whyopen .hand.lg,#app.whyopen .dealer{--cw:30px;--ch:42px;--fs:11px}#app.whyopen .hand.sm{--cw:28px;--ch:40px;--fs:10px}#app.whyopen .zone{gap:0}#app.whyopen{gap:5px}#app.whyopen .total{font-size:12px;min-height:16px;padding:0 8px}#app.whyopen .tag,#app.whyopen .hbet{font-size:11px;line-height:1.1}#app.whyopen #why{font-size:11.5px;line-height:1.2}}
 @media (prefers-reduced-motion:reduce){.card.in{animation:none}}
 </style>
 </head>
@@ -143,7 +145,7 @@ table.t th{color:var(--dim);font-weight:600;border-top:0}
   <section class="zone" id="dealer"></section>
   <div id="shoebar" aria-label="Shoe penetration"><i></i><u></u></div>
   <section class="zone" id="player"></section>
-  <div id="banner"><div class="top"><div id="verdict" role="status" aria-live="polite"></div><button id="bWhy" aria-expanded="false" aria-controls="why" hidden>Why?</button></div><div id="why" hidden><p id="whynote"></p><a id="whylink" target="_blank" rel="noopener noreferrer"></a></div></div>
+  <div id="banner"><div class="top"><div id="verdict" role="status" aria-live="polite"></div><button id="bWhy" aria-expanded="false" aria-controls="why" hidden>Why?</button></div><div id="why" hidden><p id="whynote"></p><p id="whycaveat" hidden></p><a id="whylink" target="_blank" rel="noopener noreferrer"></a></div></div>
   <div id="hintrow"><button id="bHint">Optimal?</button><div id="hinttxt"></div></div>
   <div id="bar"></div>
 </div>
@@ -411,7 +413,7 @@ const NOTES = {
   },
   "notes": [
     { "id": "hard-low", "table": "hard", "rows": "4-8", "ups": "2-A", "action": "hit",
-      "text": "No single card can bust a total of 8 or less, and a total this low almost never wins if you stand, so hitting can only help." },
+      "text": "Standing on 8 or less wins only when the dealer busts, and no single card can bust it, so hitting can only help." },
 
     { "id": "hard-9-double", "table": "hard", "rows": "9", "ups": "3-6", "action": "double",
       "text": "Dealer 3 to 6 is likely to finish low or bust, and a 9 often becomes 19 with one card, so get more money out while you're ahead." },
@@ -435,7 +437,7 @@ const NOTES = {
     { "id": "hard-stiff-surrender", "table": "hard", "rows": "15,16", "ups": "9-A", "action": "surrender",
       "text": "15 or 16 against a strong upcard loses well over half the time, so giving up half your bet now costs less than playing it out." },
     { "id": "hard-stiff-hit", "table": "hard", "rows": "12-16", "ups": "7-A", "action": "hit",
-      "text": "A dealer 7 or higher usually reaches 17 or more, so a stiff total almost always loses if you stand; hitting gives you a better chance despite the bust risk." },
+      "text": "A dealer 7 or higher busts only about a quarter of the time or less, so standing on a stiff total loses three times in four or more; hitting gives you a better chance despite the bust risk." },
     { "id": "hard-17-surrender-vs-a", "table": "hard", "rows": "17", "ups": "A", "action": "surrender",
       "text": "When the dealer hits soft 17, an ace up beats 17 so often that surrendering half the bet loses less than standing." },
     { "id": "hard-high-stand", "table": "hard", "rows": "17-21", "ups": "2-A", "action": "stand",
@@ -444,7 +446,7 @@ const NOTES = {
     { "id": "soft-low-double", "table": "soft", "rows": "12-17", "ups": "3-6", "action": "double",
       "text": "A soft hand can't bust with one card, and the dealer's weak upcard makes them likely to bust, so this is a cheap spot to put more money out." },
     { "id": "soft-low-hit", "table": "soft", "rows": "12-17", "ups": "2-A", "action": "hit",
-      "text": "A soft total of 17 or less rarely wins if you stand, and one card can't bust it because the ace can count as 1, so take a free shot at improving." },
+      "text": "Standing on 17 or less wins only when the dealer busts, and one card can't bust a soft hand because the ace can count as 1, so take a free shot at improving." },
     { "id": "soft-18-double", "table": "soft", "rows": "18", "ups": "2-6", "action": "double",
       "text": "Soft 18 is good, but against a weak upcard the dealer busts often enough that doubling earns more; the ace keeps you safe from busting on the one card." },
     { "id": "soft-18-stand-weak", "table": "soft", "rows": "18", "ups": "2-6", "action": "stand",
@@ -452,7 +454,7 @@ const NOTES = {
     { "id": "soft-18-stand", "table": "soft", "rows": "18", "ups": "7,8", "action": "stand",
       "text": "A dealer 7 or 8 most often ends on 17 or 18, which your 18 already beats or ties, so stand and keep your total." },
     { "id": "soft-18-hit", "table": "soft", "rows": "18", "ups": "9,10,A", "action": "hit",
-      "text": "A dealer 9, 10 or ace usually ends on 19 or better, so 18 is an underdog; you can't bust on one card and you improve often enough to make hitting worth it." },
+      "text": "A dealer 9, 10 or ace ends on 19 or better about half the time and busts less than a quarter of the time, so 18 is an underdog; you can't bust on one card and you improve often enough to make hitting worth it." },
     { "id": "soft-19-double-vs-6", "table": "soft", "rows": "19", "ups": "6", "action": "double",
       "text": "When the dealer hits soft 17, a 6 up busts so often that doubling soft 19 earns slightly more than standing on it." },
     { "id": "soft-high-stand", "table": "soft", "rows": "19-21", "ups": "2-A", "action": "stand",
@@ -489,7 +491,7 @@ const NOTES = {
   ]
 };
 const LINKS = {
- "about": "Generated by node scripts/verify-links.js links from scripts/link-results/site.json: one verified bjtheorem.com page per hand|upcard cell. Cells not listed link to the fallback. Do not edit by hand.",
+ "about": "Generated by node scripts/verify-links.js links from scripts/link-results/site.json (verified pages) and page-answers.json (each page's answer: the headline code, for 6 decks S17 DAS, and its By-the-rules codes). Cells not listed link to the fallback. Do not edit by hand.",
  "checked": "2026-12-19",
  "base": "https://bjtheorem.com",
  "fallback": "/hands",
@@ -754,6 +756,1368 @@ const LINKS = {
   "pair-A|9": "/pairs/pair-aces",
   "pair-A|10": "/pairs/pair-aces",
   "pair-A|A": "/pairs/pair-aces"
+ },
+ "answers": {
+  "hard-9|2": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-9|3": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-9|4": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-9|5": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-9|6": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-9|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-9|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-9|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-9|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-9|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-10|2": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|3": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|4": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|5": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|6": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|7": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|8": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|9": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-10|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-10|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-11|2": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|3": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|4": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|5": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|6": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|7": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|8": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|9": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|10": {
+   "headline": "Dh",
+   "rules": {
+    "S17": "Dh",
+    "H17": "Dh",
+    "S17+LS": "Dh"
+   }
+  },
+  "hard-11|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "Dh",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|2": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|3": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|4": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-12|5": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-12|6": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-12|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-12|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-13|2": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-13|3": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-13|4": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-13|5": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-13|6": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-13|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-13|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-13|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-13|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-13|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-14|2": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-14|3": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-14|4": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-14|5": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-14|6": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-14|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-14|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-14|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-14|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-14|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-15|2": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-15|3": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-15|4": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-15|5": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-15|6": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-15|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-15|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-15|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-15|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "Rh"
+   }
+  },
+  "hard-15|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-16|2": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-16|3": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-16|4": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-16|5": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-16|6": {
+   "headline": "S",
+   "rules": {
+    "S17": "S",
+    "H17": "S",
+    "S17+LS": "S"
+   }
+  },
+  "hard-16|7": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-16|8": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "hard-16|9": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "Rh"
+   }
+  },
+  "hard-16|10": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "Rh"
+   }
+  },
+  "hard-16|A": {
+   "headline": "H",
+   "rules": {
+    "S17": "H",
+    "H17": "H",
+    "S17+LS": "H"
+   }
+  },
+  "soft-13|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|3": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|4": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|5": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-13|6": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-13|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-13|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|3": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|4": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|5": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-14|6": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-14|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-14|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|3": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|4": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-15|5": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-15|6": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-15|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-15|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|3": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|4": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-16|5": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-16|6": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-16|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-16|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|3": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-17|4": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-17|5": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-17|6": {
+   "headline": "Dh",
+   "rules": {}
+  },
+  "soft-17|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-17|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-18|2": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-18|3": {
+   "headline": "Ds",
+   "rules": {}
+  },
+  "soft-18|4": {
+   "headline": "Ds",
+   "rules": {}
+  },
+  "soft-18|5": {
+   "headline": "Ds",
+   "rules": {}
+  },
+  "soft-18|6": {
+   "headline": "Ds",
+   "rules": {}
+  },
+  "soft-18|7": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-18|8": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-18|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-18|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-18|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "soft-19|2": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|3": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|4": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|5": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|6": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|7": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|8": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|9": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|10": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-19|A": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|2": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|3": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|4": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|5": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|6": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|7": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|8": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|9": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|10": {
+   "headline": "S",
+   "rules": {}
+  },
+  "soft-20|A": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-2|2": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-2|3": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-2|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-2|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-2|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-2|7": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-2|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-2|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-2|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-2|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-3|2": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-3|3": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-3|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-3|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-3|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-3|7": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-3|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-3|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-3|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-3|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|2": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|3": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|4": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|5": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-4|6": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-4|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-4|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-5|2": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|3": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|4": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|5": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|6": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|7": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|8": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|9": {
+   "headline": "D",
+   "rules": {}
+  },
+  "pair-5|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-5|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-6|2": {
+   "headline": "Ph",
+   "rules": {}
+  },
+  "pair-6|3": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-6|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-6|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-6|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-6|7": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-6|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-6|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-6|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-6|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-7|2": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|3": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|7": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-7|8": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-7|9": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-7|10": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-7|A": {
+   "headline": "H",
+   "rules": {}
+  },
+  "pair-8|2": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|3": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|7": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|8": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|9": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|10": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-8|A": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|2": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|3": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|7": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-9|8": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|9": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-9|10": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-9|A": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|2": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|3": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|4": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|5": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|6": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|7": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|8": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|9": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|10": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-10|A": {
+   "headline": "S",
+   "rules": {}
+  },
+  "pair-A|2": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|3": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|4": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|5": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|6": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|7": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|8": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|9": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|10": {
+   "headline": "P",
+   "rules": {}
+  },
+  "pair-A|A": {
+   "headline": "P",
+   "rules": {}
+  }
  }
 };
 
@@ -810,13 +2174,40 @@ function getStrategyNote(cards, up, ctx, opt) {
   return n ? { id: n.id, text: n.text, action: r.action } : null;
 }
 
+// What a bjtheorem.com code means for this hand right now, given what is allowed (null if it can't say).
+function codePlay(code, ok) {
+  const c = String(code).toUpperCase();
+  if (c === 'H') return 'hit';
+  if (c === 'S') return 'stand';
+  if (c === 'D' || c === 'DH') return ok.double ? 'double' : 'hit';
+  if (c === 'DS') return ok.double ? 'double' : 'stand';
+  if (c === 'P') return ok.split ? 'split' : null;
+  if (c === 'PH' || c === 'PS') return ok.split ? 'split' : c === 'PH' ? 'hit' : 'stand';
+  if (c[0] === 'R') return ok.surrender ? 'surrender' : ({ R: 'hit', RH: 'hit', RS: 'stand', RP: ok.split ? 'split' : null }[c] || null);
+  return null;
+}
+
+// bjtheorem.com pages lead with the play for 6 decks, dealer stands on soft 17, no surrender. When that
+// differs from the trainer's play at this table, say so, and point to the page's rules table if it has this table.
+function pageCaveat(cards, up, ctx, r) {
+  const a = LINKS.answers[`${handKey(cards).key}|${Hand.key(up)}`];
+  if (!a) return '';
+  const ok = availability(cards, ctx).ok, shown = codePlay(a.headline, ok);
+  if (!shown || shown === r.action) return '';
+  const ls = Strategy.rules.lateSurrender && ctx.surrender !== false;
+  const ruled = a.rules[ctx.chart + (ls ? '+LS' : '')] ? codePlay(a.rules[ctx.chart + (ls ? '+LS' : '')], ok) : null;
+  if (ruled === r.action) return `The page leads with ${LABEL[shown]} (dealer stands on soft 17, no surrender); its rules table shows ${LABEL[r.action]} for this table.`;
+  if (ruled) return `Sources differ: bjtheorem.com says ${LABEL[ruled]} even for this table.`;
+  return `The page shows ${LABEL[shown]}, for a dealer who stands on soft 17${ls ? ' with no surrender' : ''}. At this table: ${LABEL[r.action]}.`;
+}
+
 // Everything the feedback panel shows about one graded decision.
 function explain(cards, up, ctx, opt) {
-  const note = getStrategyNote(cards, up, ctx, opt);
-  return { note: note ? note.text : '', noteId: note ? note.id : null, link: getReasoningLink(cards, up) };
+  const note = getStrategyNote(cards, up, ctx, opt), r = opt || resolve(cards, up, ctx);
+  return { note: note ? note.text : '', noteId: note ? note.id : null, link: getReasoningLink(cards, up), caveat: pageCaveat(cards, up, ctx, r) };
 }
 function explainInsurance(evenMoney) {
-  return { note: NOTES.insurance[evenMoney ? 'evenMoney' : 'insurance'], noteId: evenMoney ? 'even-money' : 'insurance', link: null };
+  return { note: NOTES.insurance[evenMoney ? 'evenMoney' : 'insurance'], noteId: evenMoney ? 'even-money' : 'insurance', link: null, caveat: '' };
 }
 
 /* ================= shoe ================= */
@@ -855,7 +2246,7 @@ const Shoe = (() => {
 
 /* ================= state + store ================= */
 const CATS = ['hard', 'soft', 'pairs', 'surrender', 'insurance'];
-const DEFAULTS = { h17: false, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false, surrender: false };
+const DEFAULTS = { h17: true, min: 1000, start: 100000, decks: 6, showOptimal: true, insurance: true, pauseMistakes: false, vibrate: true, speed: 'normal', whyOpen: false, surrender: false };
 const SPEED = { slow: 600, normal: 350, fast: 150 };
 const MAX_MULT = 50, LOG_MAX = 50, KEY = 'bj-trainer-v1';
 
@@ -1248,6 +2639,8 @@ function uiRender() {
   $('app').classList.toggle('whyopen', open);
   if (why) {
     $('whynote').textContent = why.note;
+    $('whycaveat').textContent = why.caveat || '';
+    $('whycaveat').hidden = !why.caveat;
     const a = $('whylink');
     a.hidden = !why.link;
     if (why.link) { a.href = why.link.url; a.textContent = why.link.text; }
@@ -1275,7 +2668,7 @@ let sheetKind = null, statsTab = 'session', customOpen = false;
 const START_OPTS = [50000, 100000, 250000, 500000];
 const SETTINGS_UI = [
   { k: 'h17', label: 'Dealer on soft 17', opts: [[false, 'Stand (S17)'], [true, 'Hit (H17)']] },
-  { k: 'surrender', label: 'Late surrender', opts: [[false, 'Off'], [true, 'On']], sub: () => 'Off matches the headline play on bjtheorem.com hand pages. On: give up half the bet as your first decision.' },
+  { k: 'surrender', label: 'Late surrender', opts: [[false, 'Off'], [true, 'On']], sub: () => 'On: you may give up half your bet as your first decision on the original hand.' },
   { k: 'min', label: 'Table minimum', opts: [500, 1000, 1500, 2500, 5000, 10000].map(v => [v, money(v)]), sub: () => `Table maximum ${money(S.settings.min * MAX_MULT)} (${MAX_MULT} × minimum)` },
   { k: 'start', label: 'Starting balance', opts: START_OPTS.map(v => [v, money(v)]), custom: true },
   { k: 'decks', label: 'Decks', opts: [4, 6, 8].map(v => [v, String(v)]) },
@@ -1393,7 +2786,7 @@ function boot() {
 }
 
 globalThis.BJ = { Strategy, Hand, Shoe, S, Store, DEFAULTS, resolve, resolveInsurance, availability, selfTest,
-  Notes, LINKS, handKey, getReasoningLink, getReasoningUrl, getStrategyNote, explain, explainInsurance, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
+  Notes, LINKS, handKey, pageCaveat, getReasoningLink, getReasoningUrl, getStrategyNote, explain, explainInsurance, applyLive, addChip, clearBet, deal, act, answerInsurance, showHint, ctxFor, isBlackjack, money,
   headless() { sleep = () => Promise.resolve(); } };
 if (typeof document !== 'undefined') boot();
 </script>

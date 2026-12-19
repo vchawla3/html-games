@@ -1,0 +1,203 @@
+{
+ "charts": {
+  "S17": {
+   "page": "/strategy/6-deck-s17-das",
+   "cells": 590
+  },
+  "H17": {
+   "page": "/strategy/6-deck-h17-das",
+   "cells": 590
+  },
+  "S17+LS": {
+   "page": "/strategy/6-deck-s17-das-surrender",
+   "cells": 590
+  },
+  "H17+LS": {
+   "page": "/strategy/6-deck-h17-das-surrender",
+   "cells": 590
+  }
+ },
+ "pages": [],
+ "chartDifferences": [
+  {
+   "config": "S17+LS",
+   "table": "hard",
+   "row": "16",
+   "up": "A",
+   "situation": "first decision",
+   "game": "surrender",
+   "bjtheorem": "hit",
+   "code": "H"
+  },
+  {
+   "config": "H17+LS",
+   "table": "hard",
+   "row": "15",
+   "up": "A",
+   "situation": "first decision",
+   "game": "surrender",
+   "bjtheorem": "hit",
+   "code": "H"
+  },
+  {
+   "config": "H17+LS",
+   "table": "hard",
+   "row": "16",
+   "up": "A",
+   "situation": "first decision",
+   "game": "surrender",
+   "bjtheorem": "hit",
+   "code": "H"
+  },
+  {
+   "config": "H17+LS",
+   "table": "hard",
+   "row": "17",
+   "up": "A",
+   "situation": "first decision",
+   "game": "surrender",
+   "bjtheorem": "stand",
+   "code": "S"
+  },
+  {
+   "config": "H17+LS",
+   "table": "pairs",
+   "row": "8,8",
+   "up": "A",
+   "situation": "first decision",
+   "game": "surrender",
+   "bjtheorem": "split",
+   "code": "P"
+  }
+ ],
+ "headlineDifferences": [
+  {
+   "cell": "hard-11 vs A",
+   "page": "/hands/hard-11-vs-a",
+   "config": "H17",
+   "game": "double",
+   "headline": "hit",
+   "rulesTable": "double"
+  },
+  {
+   "cell": "hard-11 vs A",
+   "page": "/hands/hard-11-vs-a",
+   "config": "H17+LS",
+   "game": "double",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "hard-15 vs 10",
+   "page": "/hands/hard-15-vs-10",
+   "config": "S17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": "surrender"
+  },
+  {
+   "cell": "hard-15 vs 10",
+   "page": "/hands/hard-15-vs-10",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "hard-15 vs A",
+   "page": "/hands/hard-15-vs-a",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "hard-16 vs 9",
+   "page": "/hands/hard-16-vs-9",
+   "config": "S17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": "surrender"
+  },
+  {
+   "cell": "hard-16 vs 9",
+   "page": "/hands/hard-16-vs-9",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "hard-16 vs 10",
+   "page": "/hands/hard-16-vs-10",
+   "config": "S17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": "surrender"
+  },
+  {
+   "cell": "hard-16 vs 10",
+   "page": "/hands/hard-16-vs-10",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "hard-16 vs A",
+   "page": "/hands/hard-16-vs-a",
+   "config": "S17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": "hit"
+  },
+  {
+   "cell": "hard-16 vs A",
+   "page": "/hands/hard-16-vs-a",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "hit",
+   "rulesTable": null
+  },
+  {
+   "cell": "soft-18 vs 2",
+   "page": "/soft/soft-18",
+   "config": "H17",
+   "game": "double",
+   "headline": "stand",
+   "rulesTable": null
+  },
+  {
+   "cell": "soft-18 vs 2",
+   "page": "/soft/soft-18",
+   "config": "H17+LS",
+   "game": "double",
+   "headline": "stand",
+   "rulesTable": null
+  },
+  {
+   "cell": "soft-19 vs 6",
+   "page": "/soft/soft-19",
+   "config": "H17",
+   "game": "double",
+   "headline": "stand",
+   "rulesTable": null
+  },
+  {
+   "cell": "soft-19 vs 6",
+   "page": "/soft/soft-19",
+   "config": "H17+LS",
+   "game": "double",
+   "headline": "stand",
+   "rulesTable": null
+  },
+  {
+   "cell": "pair-8 vs A",
+   "page": "/pairs/pair-8s",
+   "config": "H17+LS",
+   "game": "surrender",
+   "headline": "split",
+   "rulesTable": null
+  }
+ ]
+}

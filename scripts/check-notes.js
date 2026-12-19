@@ -66,10 +66,28 @@ for (const chart of ['S17', 'H17']) for (const h of hands) {
   }
 }
 
+// 4. Caveats: on the first decision, the panel says the page leads with a different play exactly where
+//    scripts/compare-strategy.js found the page's answer differs from the game, for each table setting.
+const compare = JSON.parse(fs.readFileSync(path.join(__dirname, 'link-results/strategy-compare.json'), 'utf8'));
+const CONFIGS = { 'S17': ['S17', false], 'H17': ['H17', false], 'S17+LS': ['S17', true], 'H17+LS': ['H17', true] };
+const caveatCounts = {};
+for (const [name, [chart, surrender]] of Object.entries(CONFIGS)) {
+  const want = new Set(compare.headlineDifferences.filter(d => d.config === name).map(d => d.cell));
+  const got = new Set();
+  for (const h of allHands()) for (const up of UPS) {
+    const cards = h.cards.map(card), ctx = { ...FIRST, chart, surrender };
+    if (BJ.explain(cards, card(up), ctx).caveat) got.add(`${BJ.handKey(cards).key} vs ${up}`);
+  }
+  caveatCounts[name] = got.size;
+  for (const c of want) if (!got.has(c)) problems.push(`${name} ${c}: the page's answer differs but the panel doesn't say so`);
+  for (const c of got) if (!want.has(c)) problems.push(`${name} ${c}: the panel says the page differs, but it doesn't`);
+}
+
 const unused = BJ.Notes.list.map(n => n.id).filter(id => !used.has(id));
 if (process.argv.includes('--list')) console.log(['cell\tup\tlabel\taction\tnote\tlink', ...listing].join('\n'));
 console.log(`cells: ${cells} (${cells / 2} per chart, S17 and H17), each with a note matching the recommended action`);
 console.log(`links: ${exact} exact hand+upcard pages, ${perHand} one-per-hand pages, ${fallback} fall back to /hands`);
+console.log(`page-answer caveats (first decision): ${Object.entries(caveatCounts).map(([k, v]) => k + ' ' + v).join(', ')}, matching scripts/compare-strategy.js`);
 console.log(`every 2- and 3-card hand in ${ctxs.length} contexts: ${lookups} lookups`);
 if (unused.length) problems.push('notes never used: ' + unused.join(', '));
 if (problems.length) { console.log(`FAIL: ${problems.length} problems\n  ` + problems.slice(0, 40).join('\n  ')); process.exit(1); }

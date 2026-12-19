@@ -10,7 +10,8 @@
     "test:games": "node --test \"*/tests/*.test.js\" && node blackjack/tests/sim.js",
     "test:browser": "node --test tests/browser.test.js",
     "links:check": "NODE_USE_ENV_PROXY=1 node scripts/verify-links.js check --game --out game",
-    "notes:check": "node scripts/check-notes.js"
+    "notes:check": "node scripts/check-notes.js",
+    "strategy:compare": "NODE_USE_ENV_PROXY=1 node scripts/compare-strategy.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

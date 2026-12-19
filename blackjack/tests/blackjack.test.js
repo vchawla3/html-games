@@ -216,3 +216,20 @@ test('late surrender is off by default and can be turned on', async () => {
   assert.deepEqual(why(), { note: 'hard-stiff-surrender', url: `${BJT}/hands/hard-16-vs-10`, kind: 'ok' });
   finished();
 });
+
+test('the dealer hits soft 17 by default, and the panel says when the linked page leads with another play', async () => {
+  assert.equal(BJ.DEFAULTS.h17, true);
+  const c = t => t.split(',').map(r => ({ r, s: 0 })), u = r => ({ r, s: 0 });
+  const cav = (h, up, ctx) => BJ.explain(c(h), u(up), { fromSplit: false, splitAces: false, handCount: 1, balance: 1e9, bet: 1000, ...ctx }).caveat;
+  assert.match(cav('A,7', '2', { chart: 'H17', surrender: false }), /^The page shows Stand, for a dealer who stands on soft 17\. At this table: Double\.$/);
+  assert.equal(cav('A,7', '2', { chart: 'S17', surrender: false }), '', 'S17: the page agrees');
+  assert.equal(cav('A,4,3', '2', { chart: 'H17', surrender: false }), '', 'three cards: no double, both say Stand');
+  assert.match(cav('6,5', 'A', { chart: 'H17', surrender: false }), /its rules table shows Double for this table/);
+  assert.match(cav('10,6', 'A', { chart: 'S17', surrender: true }), /^Sources differ: bjtheorem\.com says Hit even for this table\.$/);
+  assert.equal(cav('10,6', '10', { chart: 'S17', surrender: false }), '');
+  reset(true);
+  await start('A 2 7 10 5 10');                     // H17 table: soft 18 vs 2 doubles, draws 5; dealer 12 draws 10
+  await BJ.act('double');
+  assert.match(S.banner.why.caveat, /At this table: Double/);
+  finished();
+});
